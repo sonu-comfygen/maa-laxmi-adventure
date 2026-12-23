@@ -162,10 +162,22 @@ export function FaqEditor({ value, onChange, errors, name = 'faqs' }: { value: {
 
 /* ---------- photos ---------- */
 const MAX = 10 * 1024 * 1024;
+/** Set by the build for hosts that refuse bodies over 4.5 MB (Vercel). */
+const SMALL = Boolean(import.meta.env.PUBLIC_SMALL_UPLOADS), SMALL_MAX = 4 * 1024 * 1024;
+/** Redraws a large photo at 2400 px, wider than the largest copy the site keeps. */
+async function shrink(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new Error('This photo could not be read. Save it as JPEG and try again.'); });
+  const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+  const out = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.9));
+  if (!out || out.size > SMALL_MAX) throw new Error('This photo is too large. Export a smaller copy and try again.');
+  return out;
+}
 export const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
 export async function uploadPhoto(file: File): Promise<{ src: string; width: number; height: number }> {
   if (file.size > MAX) throw new Error(`${file.name} is larger than 10 MB. Export a smaller copy and try again.`);
-  return sendFile('/api/admin/upload', file);
+  return sendFile('/api/admin/upload', SMALL && file.size > SMALL_MAX ? await shrink(file) : file);
 }
 export const thumb = (src: string) => (/^\/(images|uploads)\/.+\.webp$/.test(src) ? src.replace(/\.webp$/, '-640.webp') : src);
 
@@ -272,9 +284,10 @@ export function PhotoList({ value, onChange, errors, name = 'images' }: { value:
 }
 
 /* ---------- clips ---------- */
-const MAX_CLIP = 50 * 1024 * 1024;
+export const MAX_CLIP = SMALL ? SMALL_MAX : 50 * 1024 * 1024;
+export const CLIP_MB = MAX_CLIP / 1024 / 1024;
 export async function uploadClip(file: File, onProgress: (percent: number) => void): Promise<string> {
-  if (file.size > MAX_CLIP) throw new Error(`${file.name} is larger than 50 MB. Shorten it or export it at a lower quality.`);
+  if (file.size > MAX_CLIP) throw new Error(`${file.name} is larger than ${CLIP_MB} MB. ${SMALL ? 'Put it on YouTube and paste the link instead.' : 'Shorten it or export it at a lower quality.'}`);
   if (!/^video\/(mp4|webm)$/.test(file.type)) throw new Error('Use an MP4 or WebM clip. Phone clips that end in .mov need to be exported as MP4 first.');
   return (await sendFile<{ src: string }>('/api/admin/upload', file, onProgress)).src;
 }
@@ -311,7 +324,7 @@ export function VideoField({ label, value, onChange, error, hint, onPoster }: { 
   };
   return (
     <div className="space-y-3">
-      <Field label={label} value={value} maxLength={500} placeholder="Upload a clip, or paste a link" hint={hint ?? 'MP4 or WebM, up to 50 MB. Short clips without sound load best on phones.'} error={error} onChange={(e) => onChange(e.target.value.trim())} />
+      <Field label={label} value={value} maxLength={500} placeholder="Upload a clip, or paste a link" hint={hint ?? `MP4 or WebM, up to ${CLIP_MB} MB. Short clips without sound load best on phones.`} error={error} onChange={(e) => onChange(e.target.value.trim())} />
       {isFile(value) && !error && <video key={value} src={value} controls muted playsInline preload="metadata" className="max-h-56 rounded-lg bg-teal-deep" />}
       <div className="flex flex-wrap items-center gap-2">
         <input ref={input} type="file" accept="video/mp4,video/webm" hidden onChange={(e) => { const f = e.target.files?.[0]; void upload(f); e.target.value = ''; }} />

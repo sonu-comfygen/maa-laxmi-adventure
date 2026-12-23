@@ -4,7 +4,7 @@ import { ExternalLink, Plus } from 'lucide-react';
 import { Field, Panel, SubmitButton } from '../ui';
 import { send } from '@/lib/admin-api';
 import type { SettingsMap } from '@/lib/settings';
-import { FaqEditor, NumberField, PhotoSrcField, Repeater, SaveBar, SearchPreview, SeoText, Toggle, VideoField, useDraft, type Errors } from './kit';
+import { CLIP_MB, FaqEditor, NumberField, PhotoSrcField, Repeater, SaveBar, SearchPreview, SeoText, Toggle, VideoField, useDraft, type Errors } from './kit';
 
 type Key = keyof SettingsMap;
 type Loaded<K extends Key> = { value: SettingsMap[K]; version: string | null };
@@ -40,7 +40,7 @@ export function HomeForm({ initial }: { initial: Loaded<'home'> }) {
         <div className={two}>{line('hero', 'eyebrow', 'Small line above the title', 80)}{line('hero', 'line1', 'Title, first line', 40)}{line('hero', 'line2', 'Title, second line', 40)}{line('hero', 'script', 'Orange brush word', 40, { hint: 'One word. It follows the second line.' })}</div>
         {line('hero', 'text', 'Introduction', 400, { rows: 3 })}
         <div className={two}>{photo('hero', 'image', 'Background photo, wide screens')}{photo('hero', 'imageMobile', 'Background photo, phones')}</div>
-        <VideoField label="Story video" value={v.hero.storyVideoUrl} error={errors['hero.storyVideoUrl']} hint="Opens from the watch button. Leave it empty and the button is hidden. MP4 or WebM, up to 50 MB, or a link." onChange={(storyVideoUrl) => d.setValue((x) => ({ ...x, value: { ...x.value, hero: { ...x.value.hero, storyVideoUrl } } }))} />
+        <VideoField label="Story video" value={v.hero.storyVideoUrl} error={errors['hero.storyVideoUrl']} hint={`Opens from the watch button. Leave it empty and the button is hidden. MP4 or WebM, up to ${CLIP_MB} MB, or a link.`} onChange={(storyVideoUrl) => d.setValue((x) => ({ ...x, value: { ...x.value, hero: { ...x.value.hero, storyVideoUrl } } }))} />
       </div></Panel>
       <Panel title="Sections on the homepage"><div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">{SECTION_LABEL.map(([key, label, hint]) => <Toggle key={key} label={label} hint={hint} checked={v.sections[key]} onChange={(on) => put({ sections: { ...v.sections, [key]: on } })} />)}</div></Panel>
       <Panel title="Campaign banner"><div className="space-y-4"><div className={two}>{line('campaign', 'line1', 'First line', 60)}{line('campaign', 'line2', 'Second line', 60)}</div>{line('campaign', 'text', 'Text', 300, { rows: 2 })}{photo('campaign', 'image', 'Photo')}</div></Panel>

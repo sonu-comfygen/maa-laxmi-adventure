@@ -1,6 +1,32 @@
 # Deployment
 
-The site is one Node 22 process with a MongoDB database and a folder for uploads. Use a server or container with a disk that survives deploys. Serverless hosts lose uploaded files.
+The site runs on Vercel, or as one Node 22 process on your own server. The build picks the right one by itself.
+
+## Vercel
+
+1. In Vercel choose Add New, Project, and import the GitHub repository. The framework (Astro) and the region (Mumbai) are already set. If the site is in a subfolder of the repository, set it as the Root Directory.
+2. Press Deploy. No environment variable is needed.
+
+Without a database the whole public site works from `scripts/data`, forms hand the visitor over to WhatsApp, and `/admin` says it is not connected.
+
+### Connecting MongoDB later: one key
+
+1. Create a MongoDB Atlas cluster and a user for one database. Under Network Access allow `0.0.0.0/0`, because Vercel has no fixed address.
+2. In Vercel, Settings, Environment Variables, add `MONGODB_URI` with the database name in it (`...mongodb.net/maalaxmi`). Redeploy.
+3. Open the site once. An empty database fills itself with the site content; one that has content is left alone.
+4. Create the first admin from your computer: `MONGODB_URI="..." npm run create-admin`.
+
+Remove the key and redeploy to go back to running without a database.
+
+Also good to know:
+
+- `SITE_URL` is only needed with your own domain: set `https://your-domain.example` and redeploy.
+- Uploads are kept in MongoDB, because Vercel has no lasting disk. Photos are shrunk in the browser first. Clips can be 4 MB at most: put longer ones on YouTube and paste the link.
+- For email alerts add the SMTP variables described below.
+
+# Your own server
+
+Use a server or container with a disk that survives deploys.
 
 ## First deploy
 

@@ -57,3 +57,22 @@ test('only finished uploads can be read', async () => {
   for (const name of [undefined, '../../.env', '.abc.part', 'a.webp', `${'a'.repeat(32)}.webp`, `${'a'.repeat(32)}.mp4`, `${'a'.repeat(32)}.html`]) expect((await serveUpload(name, null)).status).toBe(404);
   expect((await request(POST, { raw: mp4(), type: 'video/mp4' })).status).toBe(401);
 });
+test('without a lasting disk (Vercel) uploads live in the database', async () => {
+  const before = readdirSync(uploads).length;
+  process.env.UPLOAD_STORE = 'database';
+  try {
+    const photo = await send(await jpeg(1600, 1000), 'image/jpeg'), clip = mp4('isom', 700_000), video = await send(clip, 'video/mp4');
+    for (const s of ['', '-1200', '-640']) {
+      const res = await serveUpload(photo.data.src.slice(9).replace('.webp', `${s}.webp`), null);
+      expect([res.status, (await sharp(Buffer.from(await res.arrayBuffer())).metadata()).format]).toEqual([200, 'webp']);
+    }
+    const name = video.data.src.slice(9), part = await serveUpload(name, 'bytes=300000-300099');
+    expect([part.status, part.headers.get('content-range')]).toEqual([206, 'bytes 300000-300099/700000']);
+    expect(Buffer.from(await part.arrayBuffer()).equals(clip.subarray(300_000, 300_100))).toBe(true);
+    expect(Buffer.from(await (await serveUpload(name, null)).arrayBuffer()).equals(clip)).toBe(true);
+    const list = (await request(GET, { method: 'GET', user })).data;
+    expect([list.photos[0].src, list.clips]).toEqual([photo.data.src, [video.data.src]]);
+    expect((await serveUpload(`${'0'.repeat(32)}.webp`, null)).status).toBe(404);
+    expect(readdirSync(uploads)).toHaveLength(before);
+  } finally { delete process.env.UPLOAD_STORE; }
+});

@@ -1,4 +1,5 @@
 /** Email alert for a new enquiry. It runs after the answer is on its way and never throws, so a mail problem cannot lose an enquiry. */
+import { waitUntil } from '@vercel/functions';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from '../env';
 import { Enquiry, type EnquiryRow } from '../models';
@@ -9,6 +10,8 @@ const pending = new Set<Promise<void>>();
 export function notifyEnquiry(e: EnquiryRow): void {
   const job = send(e).catch((err) => console.error('[notify]', e.reference, (err as Error).message)).finally(() => pending.delete(job));
   pending.add(job);
+  // Vercel stops a function once it has answered, unless it is told to wait. Does nothing elsewhere.
+  waitUntil(job);
 }
 /** Wait for messages in progress (tests). */
 export async function flushNotifications(): Promise<void> { while (pending.size) await Promise.all(pending); }

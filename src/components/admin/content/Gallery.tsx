@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, LoaderCircle, Play, Upload } from 'lucide-re
 import { ConfirmButton, Field, Modal, StatusPill, SubmitButton, attempt, fieldErrors, toast, useList } from '../ui';
 import { send } from '@/lib/admin-api';
 import { GALLERY_CATEGORIES, GALLERY_LABEL as LABEL, type GalleryCategory as Category } from '@/lib/constants';
-import { ACCEPT, FocusPhoto, PhotoButtons, VideoField, posterOf, thumb, uploadClip, uploadPhoto, type Errors, type Img } from './kit';
+import { ACCEPT, CLIP_MB, FocusPhoto, PhotoButtons, VideoField, posterOf, thumb, uploadClip, uploadPhoto, type Errors, type Img } from './kit';
 
 type Row = { id: string; updatedAt: string; image: Img; videoUrl: string; category: Category; order: number; published: boolean };
 /** `src` is the photo, or the still shown before a clip plays. */
@@ -56,7 +56,7 @@ export default function Gallery() {
         <input ref={input} type="file" accept={TYPES} multiple hidden onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; void pick(files); }} />
         <button type="button" className="abtn abtn-primary" disabled={left > 0} onClick={() => input.current?.click()}>{left ? <LoaderCircle size={17} aria-hidden className="animate-spin" /> : <Upload size={17} aria-hidden />}{left ? (percent ? `Uploading clip, ${percent}%` : `Uploading, ${left} left`) : 'Upload photos or clips'}</button>
       </div>
-      <p className="text-sm text-slate">Photos: JPEG, PNG, WebP or AVIF, up to 10 MB. Clips: MP4 or WebM, up to 50 MB. Upload only what you own or have permission to use. Location and camera details are removed from photos.</p>
+      <p className="text-sm text-slate">Photos: JPEG, PNG, WebP or AVIF, up to 10 MB. Clips: MP4 or WebM, up to {CLIP_MB} MB. Upload only what you own or have permission to use. Location and camera details are removed from photos.</p>
       {list.error ? <div role="alert" className="apanel p-5 text-sm"><p className="font-semibold text-red-800">{list.error}</p><button type="button" className="abtn mt-3" onClick={reload}>Try again</button></div>
         : list.loading && !all.length ? <p className="text-sm text-slate" aria-busy="true">Loading photos</p>
         : !shown.length ? <p className="apanel px-6 py-12 text-center text-sm text-slate">{filter ? 'No photos in this category.' : 'No photos yet. Upload the first ones.'}</p>

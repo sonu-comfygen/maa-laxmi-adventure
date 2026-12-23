@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import { env, setStoredSecret } from './env';
+import { firstFill } from './first-fill';
 
 const g = globalThis as unknown as { __mongo?: Promise<typeof mongoose> };
 
@@ -18,8 +19,9 @@ export function connect(): Promise<typeof mongoose> {
   if (!g.__mongo) {
     if (!env.mongoUri) throw new Error('MONGODB_URI is not set');
     mongoose.set('strictQuery', true);
-    g.__mongo = mongoose.connect(env.mongoUri, { serverSelectionTimeoutMS: 5000 }).then(async (m) => {
+    g.__mongo = mongoose.connect(env.mongoUri, { serverSelectionTimeoutMS: 5000, ...(process.env.VERCEL ? { maxPoolSize: 5 } : {}) }).then(async (m) => {
       if (!process.env.SESSION_SECRET) await loadSecret(m);
+      await firstFill(m);
       return m;
     }).catch((e) => {
       g.__mongo = undefined;

@@ -105,7 +105,7 @@ export function parseRange(header: string | null, size: number): { start: number
 }
 /** Names are random and files never change, so they can be cached for good. */
 export async function serveUpload(name: string | undefined, range: string | null): Promise<Response> {
-  const headers = { 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'" };
+  const headers = { 'cache-control': 'public, max-age=31536000, s-maxage=31536000, immutable', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'" };
   const missing = () => new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
   if (name && FILE.test(name)) {
     const file = await readStored(name);
@@ -118,5 +118,5 @@ export async function serveUpload(name: string | undefined, range: string | null
   const r = parseRange(range, size);
   if (r === 'bad') return new Response(null, { status: 416, headers: { ...base, 'cache-control': 'no-store', 'content-range': `bytes */${size}` } });
   const { start, end } = r ?? { start: 0, end: size - 1 };
-  return new Response(streamStored(name, start, end), { status: r ? 206 : 200, headers: { ...base, 'content-length': String(end - start + 1), ...(r ? { 'content-range': `bytes ${start}-${end}/${size}` } : {}) } });
+  return new Response(await streamStored(name, start, end), { status: r ? 206 : 200, headers: { ...base, 'content-length': String(end - start + 1), ...(r ? { 'content-range': `bytes ${start}-${end}/${size}` } : {}) } });
 }
