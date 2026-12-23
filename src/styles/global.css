@@ -121,3 +121,11 @@
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* A card growing into the hero of its page (lib/grow.ts). Its words step aside first, so only the photo travels. The page comes up over the card, so nothing in between is see-through. */
+[data-growing] [data-grow-text] { opacity: 0 !important; transition: opacity 0.09s !important; }
+.growing::view-transition-group(activity-hero) { animation-duration: 0.55s; animation-timing-function: var(--ease-out-soft); overflow: clip; }
+.growing::view-transition-old(activity-hero), .growing::view-transition-new(activity-hero) { height: 100%; width: 100%; object-fit: cover; mix-blend-mode: normal; }
+.growing::view-transition-old(activity-hero) { animation: none; }
+.growing::view-transition-new(activity-hero) { animation: grow-in 0.34s ease-out both; }
+@keyframes grow-in { from { opacity: 0; } }

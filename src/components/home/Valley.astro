@@ -1,0 +1,244 @@
+---
+/**
+ * The drawn valley: touch the raft, the bungee platform, the swing, the zipline, the tent or a place in town. That part moves and the panel tells about it.
+ * Text and photo of the panel come from the activities in the database. The first published activity of each kind has a drawing; any others get a button below the scene.
+ */
+import { ArrowRight, MapPin, Navigation, Timer, X } from '@lucide/astro';
+import Photo from '@/components/ui/Photo.astro';
+import Edge from '@/components/ui/Edge.astro';
+import { inr } from '@/lib/format';
+import type { Layout } from '@/lib/constants';
+import type { Business, HomeContent } from '@/lib/settings';
+import type { ActivityView, Img } from '@/server/catalog';
+import { allPhotos, bySrc } from '../../../scripts/data/images';
+import ValleyArt from './ValleyArt.astro';
+import { SIZE, SPOT, type Rig } from './valley';
+interface Props { content: HomeContent['rishikesh']; business: Business; activities: ActivityView[]; next: string }
+const { content, business, activities, next } = Astro.props;
+const RIG: Partial<Record<Layout, Rig>> = { river: 'raft', drop: 'drop', swing: 'swing', cable: 'cable', night: 'camp' };
+type Item = { id: string; rig?: Rig; name: string; text: string; photo?: Img | null; activity?: ActivityView; desk?: boolean };
+const used = new Set<Rig>();
+const items: Item[] = [
+  ...activities.map((a): Item => {
+    const r = RIG[a.layout], rig = r && !used.has(r) ? r : undefined;
+    if (rig) used.add(rig);
+    return { id: a.slug, rig, name: a.name, text: a.summary, photo: a.hero, activity: a };
+  }),
+  { id: 'place-ram-jhula', rig: 'bridge', name: 'Ram Jhula', text: 'The hanging footbridge beside the ashrams, with ghats on both sides of the river. Ask on the day which crossing is open.' },
+  { id: 'place-triveni-ghat', rig: 'ghat', name: 'Triveni Ghat', text: 'The main ghat in town. Lamps go out on the river here in the evening.', photo: allPhotos['rishikesh-ghat'] },
+  { id: 'place-desk', rig: 'desk', name: 'Our desk', text: `${business.address}. Come by, or call before you set out.`, desk: true },
+];
+const drawn = items.filter((i) => i.rig), rest = items.filter((i) => !i.rig), has = drawn.map((i) => i.rig!);
+const first = bySrc(content.image);
+const at = (r: Rig) => { const w = SPOT.wide[r], t = SPOT.tall[r], pc = (n: number, of: number) => `${((n / of) * 100).toFixed(2)}%`; return { style: `--x:${pc(w.at[0], SIZE.wide[0])};--y:${pc(w.at[1], SIZE.wide[1])};--px:${pc(t.at[0], SIZE.tall[0])};--py:${pc(t.at[1], SIZE.tall[1])}`, cls: [`w-${w.side}`, `p-${t.side}`] }; };
+const merges = next === 'var(--color-teal-deep)';
+---
+<section class="valley" aria-labelledby="rishikesh-title" data-valley>
+  <div class="title"><h2 id="rishikesh-title" class="wrap t-section"><span class="block font-medium">{content.line1}</span> <span class="block">{content.line2}</span></h2><p class="wrap hint">Touch a name in the valley.</p></div>
+  <div class="hold">
+  <div class="stage" data-stage>
+    {(['wide', 'tall'] as const).map((kind) => <div class={`art ${kind}`} data-kind={kind}>
+      <ValleyArt kind={kind} has={has} sheet="far" />
+      <ValleyArt kind={kind} has={has} sheet="land" />
+      <svg class="sheet dusk" viewBox={`0 0 ${SIZE[kind].join(' ')}`} preserveAspectRatio="none" aria-hidden="true"><path fill="var(--color-teal-deep)" d={kind === 'wide' ? 'M0 34C160 8 300 44 470 26S800 4 960 24 1260 46 1440 14V1100H0Z' : 'M0 14C50 2 90 20 150 12S260 4 310 14 370 16 390 8V900H0Z'} /></svg>
+      <ValleyArt kind={kind} has={has} sheet="light" />
+      <ValleyArt kind={kind} has={has} sheet="near" />
+    </div>)}
+    <ol class="spots" aria-label="Places in the valley">
+      {drawn.map((i) => { const p = at(i.rig!); return <li style={p.style} class:list={p.cls}><button type="button" class:list={['spot', !i.activity && 'place']} aria-pressed="false" data-spot={i.id} data-rig={i.rig}><span><i aria-hidden="true"></i>{i.name}</span></button></li>; })}
+    </ol>
+  </div>
+  <div class="wrap dock" data-side>
+    <div class="side">
+      <div class="cards" aria-live="polite">
+        <article class="card start on" data-panel="">
+          <div class="ph"><Photo src={content.image} alt={first?.alt ?? ''} position={first?.position} sizes="(max-width: 1099px) 130px, 400px" /></div>
+          <div class="tx"><p class="lead">{content.text}</p><p class="hint">Touch a name in the valley.</p></div>
+        </article>
+        {items.map((i) => { const a = i.activity; return <article class="card" data-panel={i.id}>
+          <button type="button" class="close" aria-label="Back to the whole valley" data-close><X size={18} stroke-width={1.75} aria-hidden="true" /></button>
+          {i.photo && <div class="ph"><Photo src={i.photo.src} alt={i.photo.alt} position={i.photo.position} sizes="(max-width: 1099px) 130px, 400px" /></div>}
+          <div class="tx">
+            <h3 class="t-card">{i.name}</h3>
+            <p class="sum">{i.text}</p>
+            {a && <p class="meta">{a.duration && <span><Timer size={16} stroke-width={1.75} aria-hidden="true" />{a.duration}</span>}{a.location && <span><MapPin size={16} stroke-width={1.75} aria-hidden="true" />{a.location}</span>}<b>{a.pricePaise != null ? `From ${inr(a.pricePaise)}` : 'Price on request'}</b></p>}
+          </div>
+          {a && <p class="act"><a class="btn btn-primary" href={`/book?activity=${a.slug}`}>Ask for a date</a><a class="go" href={`/activities/${a.slug}`}>Details<span class="sr-only"> of {a.name}</span> <ArrowRight class="arrow size-4.5" stroke-width={1.75} aria-hidden="true" /></a></p>}
+          {i.desk && business.mapsUrl && <p class="act"><a href={business.mapsUrl} target="_blank" rel="noopener" class="go">Open in Google Maps <Navigation class="size-4.5" stroke-width={1.75} aria-hidden="true" /><span class="sr-only">(opens in a new tab)</span></a></p>}
+        </article>; })}
+      </div>
+    </div>
+  </div>
+  </div>
+  <div class="wrap foot">
+      {rest.length > 0 && <p class="also"><span>Also here</span>{rest.map((i) => <button type="button" class="spot" aria-pressed="false" data-spot={i.id}><span><i aria-hidden="true"></i>{i.name}</span></button>)}</p>}
+      <p class="note">Illustration, not to scale. <a href="/experiences#places">See the river map</a></p>
+  </div>
+  {!merges && <Edge shape="torn" fill={next} />}
+</section>
+
+<script>
+  import { calm, onPage } from '@/lib/motion-page';
+  import { SCENE, along, onCable, type Kind, type Rig } from './valley';
+  type Frame = { transform: string; opacity?: number };
+  /** Movement is worked out in small steps from simple physics, then handed to the browser, so nothing runs per frame here. */
+  const frames = (n: number, fn: (t: number) => Frame) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const move = (x: number, y: number) => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+  type Part = { sel: string; ms: number; steps: Frame[]; end: string };
+  const parts = (rig: Rig, kind: Kind): Part[] => {
+    const s = SCENE[kind];
+    if (rig === 'drop') {
+      const { hang, fall } = s.drop, damp = -Math.log(fall / hang - 1) / Math.PI, turns = 3.5 * 2 * Math.PI;
+      const y = (t: number) => hang * (1 - Math.exp(-damp * t * turns) * Math.cos(t * turns) * (1 - t ** 6));
+      const turn = (t: number) => 180 * smooth(Math.min(1, t / 0.1));
+      return [
+        { sel: '.jumper', ms: 5200, steps: frames(90, (t) => ({ transform: `${move(-14 * Math.sin(Math.min(1, t / 0.3) * Math.PI), y(t))} rotate(${-turn(t)}deg)` })), end: `${move(0, hang)} rotate(-180deg)` },
+        { sel: '.cord', ms: 5200, steps: frames(90, (t) => ({ transform: `scaleY(${(y(t) / hang).toFixed(3)})` })), end: 'scaleY(1)' },
+      ];
+    }
+    if (rig === 'swing') return [{ sel: '.pendulum', ms: 6400, steps: frames(90, (t) => ({ transform: `rotate(${(-58 * Math.sin(t * 7 * Math.PI) * Math.exp(-2.1 * t) * (1 - t ** 5)).toFixed(2)}deg)` })), end: 'none' }];
+    if (rig === 'cable') { const to = (t: number) => { const [x, y] = onCable(s.cable, t); return move(x, y); }; return [{ sel: '.rider', ms: 3600, steps: frames(50, (t) => ({ transform: `${to(0.04 + 0.82 * smooth(t))} rotate(${(7 * Math.sin(t * Math.PI)).toFixed(1)}deg)`, opacity: Math.min(1, t * 12) })), end: to(0.86) }]; }
+    if (rig === 'raft') { const r = s.raft; return [{ sel: '.raft', ms: 5200, steps: frames(80, (t) => { const [x, y] = along(r.path, t), k = r.k * (r.from + (1 - r.from) * t), rough = Math.sin(t * Math.PI) ** 0.6; return { transform: `${move(x, y + Math.sin(t * 34) * 7 * rough * k)} rotate(${(Math.sin(t * 27) * 9 * rough).toFixed(1)}deg) scale(${k.toFixed(3)})`, opacity: Math.min(1, t * 10) }; }), end: '' }]; }
+    return [];
+  };
+  onPage((signal) => document.querySelectorAll<HTMLElement>('[data-valley]').forEach((root) => {
+    const spots = [...root.querySelectorAll<HTMLButtonElement>('[data-spot]')], cards = root.querySelectorAll<HTMLElement>('[data-panel]');
+    const side = root.querySelector<HTMLElement>('[data-side]')!, arts = [...root.querySelectorAll<HTMLElement>('[data-kind]')];
+    const rests = new Map<SVGElement, string>();
+    let running: Animation[] = [];
+    const settle = () => { running.forEach((a) => a.cancel()); running = []; rests.forEach((v, el) => { el.style.transform = v; }); rests.clear(); };
+    /** Puts the part where it will come to rest and returns the movement that takes it there, so the resting place can be measured first. */
+    const ready = (rig: Rig) => { const moves: (() => void)[] = []; arts.forEach((art) => {
+      for (const p of parts(rig, art.dataset.kind as Kind)) {
+        const el = art.querySelector<SVGElement>(p.sel);
+        if (!el) continue;
+        rests.set(el, el.style.transform);
+        if (p.end) el.style.transform = p.end;
+        if (!calm() && art.offsetParent) moves.push(() => running.push(el.animate(p.steps as unknown as Keyframe[], { duration: p.ms })));
+      }
+    }); return () => moves.forEach((go) => go()); };
+    const pick = (b: HTMLButtonElement | null) => {
+      settle();
+      spots.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      cards.forEach((c) => c.classList.toggle('on', c.dataset.panel === (b?.dataset.spot ?? '')));
+      const rig = b?.dataset.rig as Rig | undefined;
+      const play = rig ? ready(rig) : null;
+      if (rig) root.dataset.on = rig; else delete root.dataset.on;
+      side.classList.toggle('picked', !!b);
+      // Phones and tablets: the panel waits at the foot of the screen. If it would cover the part just chosen, name or drawing, the scene moves up,
+      // but never so far that either goes under the header.
+      if (b && matchMedia('(max-width: 1099px)').matches) {
+        const drawing = arts.find((a) => a.offsetParent)?.querySelector(`[data-draw="${rig}"]`)?.getBoundingClientRect(), name = b.getBoundingClientRect();
+        const card = side.querySelector('.card.on')!.getBoundingClientRect(), foot = parseFloat(getComputedStyle(side).bottom) || 0;
+        // The panel may still be on its way up to where it sticks, so reckon with that place
+        const line = Math.min(card.top, innerHeight - foot - card.height) - 20, room = Math.min(name.top, drawing?.top ?? Infinity) - 84;
+        const over = Math.max(name.bottom - line, Math.min((drawing?.bottom ?? 0) - line, room));
+        if (over > 0) scrollBy({ top: over, behavior: calm() ? 'auto' : 'smooth' });
+      }
+      play?.();
+    };
+    let last: HTMLButtonElement | null = null;
+    const toggle = (b: HTMLButtonElement) => { const off = b.getAttribute('aria-pressed') === 'true'; last = b; pick(off ? null : b); };
+    spots.forEach((b) => b.addEventListener('click', () => toggle(b), { signal }));
+    side.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-close]')) { pick(null); last?.focus({ preventScroll: true }); } }, { signal });
+    root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.querySelector('[data-spot][aria-pressed=true]')) { pick(null); last?.focus({ preventScroll: true }); } }, { signal });
+    // The drawings answer to a tap as well; the buttons stay the way in for keyboard and screen reader.
+    root.querySelectorAll<SVGElement>('[data-draw]').forEach((g) => g.addEventListener('click', () => { const b = spots.find((x) => x.dataset.rig === g.dataset.draw); if (b) { last = b; pick(b); } }, { signal }));
+    // Water, sway and flags only move while the valley is on screen.
+    const io = new IntersectionObserver(([e]) => { root.classList.toggle('live', !!e?.isIntersecting); running.forEach((a) => (e?.isIntersecting ? a.playState === 'paused' && a.play() : a.playState === 'running' && a.pause())); });
+    io.observe(root.querySelector('[data-stage]')!);
+    signal.addEventListener('abort', () => { io.disconnect(); settle(); });
+  }));
+</script>
+
+<style>
+  .valley { --v1: #dfe7e4; --v2: #b9ccc8; --v3: #7fa19d; --v4: #1d5f5c; --lit: #2f7470; --v5: #0a4544; --water: #a9cfcb; --sand: #d9cfb8; position: relative; overflow: clip; background: var(--color-teal-deep); }
+  .title { position: relative; z-index: 3; padding-top: 1.5rem; background: #fff; }
+  .hold { position: relative; } .stage { position: relative; background: #fff; }
+  .art { position: relative; overflow: visible; } .art :global(.sheet) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .wide { aspect-ratio: 1440 / 820; } .tall { aspect-ratio: 390 / 700; }
+  .art :global([data-draw]) { pointer-events: auto; cursor: pointer; }
+  .valley:has(.edge) .foot { padding-bottom: clamp(5rem, 12vw, 11rem); }
+
+  /* Buttons */
+  .spots li { position: absolute; left: var(--x); top: var(--y); }
+  .spot { display: flex; min-height: 44px; align-items: center; font-weight: 800; font-size: .95rem; line-height: 1; white-space: nowrap; color: var(--color-ink); }
+  .spots .spot { position: absolute; }
+  .spot span { display: flex; align-items: center; gap: 8px; min-height: 36px; padding-inline: 11px 14px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px rgb(16 28 44 / .14), 0 10px 18px -12px rgb(16 28 44 / .6); transition: background-color .3s, color .3s, transform .4s var(--ease-out-soft); }
+  .spot i { position: relative; width: 11px; height: 11px; border-radius: 50%; background: var(--color-flame); }
+  .place span { background: var(--color-teal); color: #fff; } .place i { background: var(--color-lime); border-radius: 3px; rotate: 45deg; width: 9px; height: 9px; }
+  .spot:hover span { transform: translateY(-2px); } .spot[aria-pressed='true'] span { background: var(--color-flame); color: var(--color-ink); } .spot[aria-pressed='true'] i { background: var(--color-ink); }
+  .spot:focus-visible { outline-offset: 0; border-radius: 99px; }
+  :global(html:not(.js)) .spots, :global(html:not(.js)) .also { display: none; }
+
+  /* Panel */
+  .dock { position: relative; z-index: 4; } .side { position: relative; }
+  .card { position: relative; background: #fff; color: var(--color-ink); border-radius: var(--radius-card); padding: 14px; box-shadow: var(--shadow-lift); }
+  .ph { overflow: clip; border-radius: 14px; background: var(--color-stone); }
+  .lead { font-size: 1.02rem; line-height: 1.55; } .hint { margin-top: .5rem; font-weight: 800; }
+  .sum { margin-top: .35rem; color: var(--color-slate); line-height: 1.5; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: .6rem; font-size: .92rem; } .meta span { display: inline-flex; align-items: center; gap: 6px; } .meta b { font-weight: 800; }
+  .act { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; } .act .btn { min-height: 46px; padding-inline: 18px; font-size: .95rem; }
+  .close { position: absolute; z-index: 2; right: 10px; top: 10px; display: grid; width: 44px; height: 44px; place-items: center; } .close::before { content: ''; position: absolute; inset: 4px; z-index: -1; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--color-line); } :global(html:not(.js)) .close { display: none; }
+  :global(.js) .cards { display: grid; } :global(.js) .card { grid-area: 1 / 1; }
+  :global(.js) .card:not(.on) { visibility: hidden; opacity: 0; transform: translateY(12px); }
+  :global(.js) .card.on { transition: opacity .35s, transform .5s var(--ease-out-soft); }
+  :global(html:not(.js)) .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); } :global(html:not(.js)) .hint { display: none; }
+  .foot { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; padding-block: 12px; color: rgb(255 255 255 / .8); font-size: .92rem; }
+  .also { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .also > span { font-weight: 800; color: #fff; }
+  .note a { display: inline-flex; min-height: 44px; align-items: center; margin-left: 6px; font-weight: 800; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+
+  /* Evening */
+  .art .dusk { opacity: 0; } .art :global(:is(.stars, .lamps, .glow, .inside, .fire)) { opacity: 0; } .art :global(.spray) { opacity: .55; }
+  .art :global(.cord) { transform: scaleY(0); }
+  .valley:is([data-on='camp'], [data-on='ghat']) { .dusk { opacity: .8; } .art :global(.sun) { opacity: 0; } .art :global(.stars) { opacity: 1; } }
+  .valley[data-on='camp'] .art { & :global(:is(.inside, .fire)) { opacity: 1; } & :global(.glow) { opacity: .3; } }
+  .valley[data-on='ghat'] .art :global(.lamps) { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .art .dusk, .art :global(:is(.stars, .lamps, .inside, .glow, .fire, .sun)) { transition: opacity 1.4s ease; } .title { transition: color 1.2s ease; }
+    .live .art :global(.flow path) { animation: flow 5s linear infinite; } .live .art :global(.flow path:nth-child(2)) { animation-duration: 6.5s; }
+    .live .art :global(.bob) { animation: bob 3.2s ease-in-out infinite; } .live .art :global(.paddle) { animation: dip 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.12s); }
+    .live:not([data-on='swing']) .art :global(.pendulum) { animation: sway 4.4s ease-in-out infinite; }
+    .live .art :global(.flag) { transform-box: fill-box; transform-origin: 0 50%; animation: flap 1.8s ease-in-out infinite; }
+    .live:is([data-on='camp'], [data-on='ghat']) .art :global(.tw) { animation: twinkle 3.4s ease-in-out infinite; animation-delay: calc(var(--i) * -.37s); }
+    .live[data-on='camp'] .art :global(.fire) { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .9s ease-in-out infinite; } .live[data-on='camp'] .art :global(.two) { animation-duration: .7s; }
+    .live[data-on='ghat'] .art :global(.lamp) { animation: drift 7s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.300s); }
+    .live[data-on='bridge'] .art :global(.walk) { animation: walk 9s linear infinite; animation-delay: calc(var(--i) * -3s - 1s); }
+    .live .spots i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: ping 3s ease-out infinite; } .live .spots [aria-pressed='true'] i::after { animation: none; }
+    @keyframes flow { to { stroke-dashoffset: -132; } } @keyframes bob { 50% { transform: translateY(-5px) rotate(-1.6deg); } } @keyframes dip { 50% { transform: rotate(7deg); } }
+    @keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } } @keyframes flap { 50% { transform: skewY(7deg) scaleX(.93); } } @keyframes twinkle { 50% { opacity: .25; } }
+    @keyframes flicker { 50% { transform: scale(.86, 1.14); } } @keyframes drift { to { transform: translate(16px, 9px); } } @keyframes walk { to { transform: translateX(var(--w)); } } @keyframes ping { 0% { transform: none; opacity: .7; } 60%, 100% { transform: scale(2.2); opacity: 0; } }
+    @supports (animation-timeline: view()) {
+      .art :global(.far) { --timeline: view(); animation: far linear both; animation-timeline: var(--timeline); } .art :global(.near) { --timeline: view(); animation: near linear both; animation-timeline: var(--timeline); }
+      @keyframes far { from { transform: translateY(-2.5%); } to { transform: translateY(5%); } } @keyframes near { from { transform: translateY(6%); } to { transform: translateY(-2%); } }
+    }
+  }
+  .art :global(.walk) { transform: translateX(calc(var(--w) * (.2 + var(--i) * .27))); }
+
+  @media (min-width: 640px) {
+    .tall { display: none; }
+    .w-t .spot { bottom: 0; left: 0; translate: -50%; } .w-b .spot { top: 0; left: 0; translate: -50%; } .w-l .spot { right: 0; top: -22px; } .w-r .spot { left: 0; top: -22px; }
+  }
+  /* Tablets see the right part of the wide drawing. */
+  @media (min-width: 640px) and (max-width: 899px) { .stage { width: 150%; margin-left: -50%; } }
+  @media (min-width: 900px) { .title { position: absolute; inset-inline: 0; top: 0; background: none; padding-top: clamp(1.5rem, 3.4vw, 3.5rem); pointer-events: none; } .title h2 { font-size: clamp(2rem, 3.3vw, 3.4rem); } .valley:is([data-on='camp'], [data-on='ghat']) .title { color: #fff; } }
+  @media (min-width: 1100px) {
+    .title .hint { display: none; }
+    :global(.js) .dock { position: absolute; inset-inline: 0; bottom: 0; margin-bottom: clamp(-1rem, 2vw, 3rem); pointer-events: none; } :global(.js) .side { width: clamp(320px, 27.5vw, 430px); } .card.on { pointer-events: auto; }
+    :global(.js) .card { align-self: end; } .card .ph { aspect-ratio: 16 / 9; } .tx { padding: 12px 6px 4px; } .act { padding: 10px 6px 4px; } .start .ph { aspect-ratio: 3 / 2; }
+    :global(html:not(.js)) .side { padding-top: 24px; }
+  }
+  @media (max-width: 1099px) {
+    .card { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; align-content: center; } .card .ph { width: clamp(84px, 16vw, 130px); aspect-ratio: 1; align-self: start; } .tx { min-width: 0; } .card:not(:has(.ph)) .tx { grid-column: 1 / -1; } .act { grid-column: 1 / -1; margin-top: 8px; }
+    :global(.js) .card { align-self: end; } :global(.js) .start { align-self: start; } .dock.picked { position: sticky; bottom: calc(92px + env(safe-area-inset-bottom)); } .picked .card h3 { min-height: 34px; padding-right: 40px; } .close { right: 4px; top: 4px; } .start .hint { display: none; }
+  }
+  @media (max-width: 639px) {
+    .wide { display: none; } .spots li { left: var(--px); top: var(--py); } .spot { font-size: .84rem; } .spot span { min-height: 32px; gap: 6px; padding-inline: 9px 11px; }
+    .p-t .spot { bottom: 0; left: 0; translate: -50%; } .p-b .spot { top: 0; left: 0; translate: -50%; } .p-l .spot { right: 0; top: -22px; } .p-r .spot { left: 0; top: -22px; }
+    .sum, .lead { font-size: .93rem; line-height: 1.45; } .meta { font-size: .86rem; margin-top: .4rem; }
+  }
+  /* On very wide screens the text stays with the left bank instead of the centred column, so it never covers the ghat. */
+  @media (min-width: 1440px) { .valley .wrap { max-width: none; padding-inline: 7.5vw; } }
+  @media (max-width: 379px) { .spots .spot { font-size: .79rem; } }
+</style>

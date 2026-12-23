@@ -1,25 +1,19 @@
 ---
 /** The river year as a calendar: a real table on wide screens, a month list on phones. */
 import { todayIST } from '@/lib/format';
-const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-type Tone = 's-go' | 's-ok' | 's-no';
-const rows: { name: string; spans: [number, string, Tone][] }[] = [
-  { name: 'Rafting', spans: [[6, 'Usually open', 's-go'], [2, 'Closed, monsoon', 's-no'], [1, 'Opens late', 's-ok'], [3, 'Usually open', 's-go']] },
-  { name: 'Camping', spans: [[4, 'Best months', 's-go'], [2, 'Hot days', 's-ok'], [3, 'Rain', 's-no'], [3, 'Best months', 's-go']] },
-  { name: 'Nights', spans: [[2, 'Cold', 's-no'], [2, 'Mild', 's-go'], [5, 'Warm', 's-ok'], [1, 'Mild', 's-go'], [2, 'Cold', 's-no']] },
-];
+import { MONTHS as M, SEASONS, spanAt } from '@/lib/seasons';
+const rows = Object.values(SEASONS);
 const now = Number(todayIST().slice(5, 7)) - 1;
-const at = (r: (typeof rows)[number], m: number) => { let n = 0; for (const s of r.spans) { n += s[0]; if (m < n) return s; } return r.spans[0]!; };
 ---
 <table class="year max-lg:hidden">
   <caption class="sr-only">Rafting, camping and night temperature in Rishikesh by month</caption>
   <thead><tr><td></td>{M.map((m, i) => <th scope="col" aria-current={i === now ? 'date' : undefined}><abbr title={m}>{m.slice(0, 3)}</abbr></th>)}</tr></thead>
-  <tbody>{rows.map((r) => <tr><th scope="row">{r.name}</th>{r.spans.map(([n, label, tone]) => <td colspan={n}><span class={tone}>{label}</span></td>)}</tr>)}</tbody>
+  <tbody>{rows.map((r) => <tr><th scope="row">{r.name}</th>{r.spans.map(([n, label, tone]) => <td colspan={n}><span class={`s-${tone}`}>{label}</span></td>)}</tr>)}</tbody>
 </table>
 <ol class="lg:hidden">
   {M.map((m, i) => <li class="grid grid-cols-[4.25rem_1fr] gap-x-4 border-t border-white/20 py-3.5" aria-current={i === now ? 'date' : undefined}>
     <h3 class:list={['font-head text-xl font-bold', i === now && 'text-lime']}><abbr title={m} class="no-underline">{m.slice(0, 3)}</abbr></h3>
-    <dl class="grid gap-1.5 text-[0.95rem]">{rows.map((r) => { const [, label, tone] = at(r, i); return <div class="flex items-center gap-2.5"><i class={`dot ${tone}`} aria-hidden="true"></i><dt class="w-[4.5rem] text-white/75">{r.name}</dt><dd class="font-bold">{label}</dd></div>; })}</dl>
+    <dl class="grid gap-1.5 text-[0.95rem]">{rows.map((r) => { const [, label, tone] = spanAt(r.spans, i); return <div class="flex items-center gap-2.5"><i class={`dot s-${tone}`} aria-hidden="true"></i><dt class="w-[4.5rem] text-white/75">{r.name}</dt><dd class="font-bold">{label}</dd></div>; })}</dl>
   </li>)}
 </ol>
 <style>

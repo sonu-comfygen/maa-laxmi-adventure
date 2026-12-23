@@ -1,0 +1,168 @@
+---
+/** The drawing itself, in three sheets: behind the evening, in front of it (what still shines), and the near trees. See valley.ts. */
+import { SCENE, SIZE, along, crag, f, onCable, pine, poly, soft, wood, type Kind, type P, type Rig } from './valley';
+interface Props { kind: Kind; has: Rig[]; sheet: 'far' | 'land' | 'light' | 'near' }
+const { kind, has, sheet } = Astro.props;
+const wide = kind === 'wide', [W, H] = SIZE[kind], s = SCENE[kind];
+const is = (r: Rig) => has.includes(r);
+const down = (l: P[], y = H + 60) => `${poly(l)}L${f(l.at(-1)![0])} ${y}L${f(l[0]![0])} ${y}Z`;
+/** A cliff: outline, then the lit planes and cracks inside it. */
+const strata = (pts: P[][], seed: number) => pts.map((l, i) => poly(crag(l, seed + i * 7, 0.2, 2)));
+
+const L = wide ? {
+  ridge1: crag([[-40, 300], [90, 268], [210, 300], [340, 226], [430, 262], [560, 176], [650, 214], [770, 120], [850, 190], [930, 158], [1010, 226], [1120, 150], [1230, 210], [1340, 140], [1480, 214]], 11, 0.22),
+  ridge2: crag([[-40, 372], [120, 322], [260, 356], [410, 292], [560, 316], [690, 262], [800, 326], [880, 366], [980, 372], [1060, 318], [1180, 246], [1310, 276], [1480, 216]], 23, 0.2),
+  hillL: crag([[-40, 420], [160, 372], [360, 398], [540, 352], [680, 372], [800, 398], [872, 404], [940, 406], [1010, 420]], 31, 0.12),
+  hillR: crag([[930, 420], [950, 407], [1010, 402], [1080, 388], [1160, 330], [1290, 316], [1480, 262]], 37, 0.12),
+  water: [[930, 406], [950, 406], [972, 434], [1016, 458], [1066, 492], [1080, 526], [1046, 564], [968, 604], [960, 660], [1010, 730], [1060, 880], [560, 880], [600, 760], [652, 690], [716, 620], [812, 556], [902, 522], [940, 496], [946, 468], [930, 436]] as P[],
+  cliffL: crag([[-40, 366], [120, 334], [300, 352], [440, 316], [560, 292], [640, 306], [694, 330], [706, 372], [690, 420], [712, 472], [700, 528], [728, 574], [700, 622], [640, 668], [590, 740], [548, 880]], 43, 0.1),
+  cliffR: crag([[1480, 176], [1390, 190], [1300, 186], [1210, 226], [1112, 244], [1094, 286], [1112, 340], [1086, 396], [1104, 446], [1082, 500], [1108, 540], [1150, 566], [1480, 566]], 53, 0.1),
+  terrace: crag([[1500, 556], [1380, 552], [1260, 560], [1150, 566], [1060, 590], [990, 622], [972, 660], [1004, 716], [1052, 790], [1080, 880]], 61, 0.07),
+  litL: [[[694, 330], [640, 344], [610, 402], [628, 470], [600, 548], [640, 668], [728, 574], [700, 528], [712, 472], [690, 420], [706, 372]]] as P[][],
+  litR: [[[1112, 244], [1172, 262], [1160, 330], [1188, 400], [1166, 480], [1190, 560], [1108, 540], [1082, 500], [1104, 446], [1086, 396], [1112, 340], [1094, 286]]] as P[][],
+  cracks: [[[1230, 236], [1216, 300], [1244, 380], [1226, 470], [1246, 548]], [[1330, 204], [1316, 280], [1340, 350]], [[1166, 330], [1130, 346], [1098, 338]], [[1186, 404], [1140, 420], [1096, 414]], [[560, 300], [574, 380], [546, 470], [566, 560]], [[624, 402], [664, 412], [694, 404]], [[626, 480], [670, 496], [708, 486]], [[470, 330], [486, 420], [462, 500]]] as P[][],
+  near: crag([[-40, 640], [90, 610], [240, 640], [380, 676], [500, 742], [590, 800], [760, 816], [980, 812], [1140, 794], [1290, 772], [1480, 738]], 71, 0.08),
+  flow: [[[960, 446], [1036, 504], [1012, 542], [900, 582], [806, 640], [742, 730], [716, 830]], [[1000, 462], [1062, 516], [1020, 560], [930, 602], [880, 668], [872, 760], [890, 830]], [[958, 476], [950, 508], [860, 556], [752, 622], [676, 706], [640, 800]]] as P[][],
+} : {
+  ridge1: crag([[-20, 150], [40, 116], [92, 142], [150, 78], [186, 112], [232, 70], [276, 118], [330, 84], [410, 130]], 11, 0.24),
+  ridge2: crag([[-20, 214], [50, 176], [108, 206], [160, 184], [214, 210], [262, 168], [330, 186], [410, 146]], 23, 0.2),
+  hillL: crag([[-20, 250], [60, 222], [112, 242], [146, 260], [180, 264], [212, 270]], 31, 0.12),
+  hillR: crag([[170, 270], [186, 264], [222, 256], [262, 226], [330, 214], [410, 176]], 37, 0.12),
+  water: [[168, 264], [182, 264], [196, 286], [230, 316], [246, 352], [238, 396], [214, 436], [216, 478], [240, 526], [262, 600], [262, 760], [84, 760], [98, 640], [128, 560], [136, 486], [134, 436], [158, 396], [180, 356], [184, 320], [172, 290]] as P[],
+  cliffL: crag([[-20, 214], [30, 196], [72, 206], [96, 246], [104, 284], [92, 326], [108, 370], [98, 414], [122, 452], [134, 500], [116, 560], [92, 640], [78, 760]], 43, 0.1),
+  cliffR: crag([[410, 118], [352, 132], [306, 170], [274, 198], [262, 236], [276, 282], [258, 330], [272, 372], [256, 414], [276, 440], [410, 440]], 53, 0.1),
+  terrace: crag([[420, 420], [340, 428], [276, 440], [238, 466], [226, 496], [244, 540], [258, 600], [262, 760]], 61, 0.07),
+  litL: [[[96, 246], [66, 262], [54, 312], [70, 372], [56, 430], [84, 500], [134, 500], [122, 452], [98, 414], [108, 370], [92, 326], [104, 284]]] as P[][],
+  litR: [[[274, 198], [306, 214], [298, 262], [316, 318], [302, 376], [318, 438], [276, 440], [256, 414], [272, 372], [258, 330], [276, 282], [262, 236]]] as P[][],
+  cracks: [[[346, 170], [336, 234], [354, 300], [342, 380]], [[304, 264], [284, 272], [264, 262]], [[314, 322], [290, 334], [264, 326]], [[26, 220], [34, 290], [18, 360]], [[64, 316], [84, 324], [100, 316]], [[72, 376], [92, 384], [106, 376]]] as P[][],
+  near: crag([[-20, 566], [40, 566], [84, 596], [124, 648], [180, 676], [240, 690], [300, 698], [410, 690]], 71, 0.08),
+  flow: [[[186, 290], [212, 344], [200, 402], [164, 448], [160, 520], [130, 600], [120, 690]], [[204, 306], [234, 352], [214, 410], [190, 462], [204, 540], [214, 620], [212, 690]]] as P[][],
+};
+/** Rock in the water, each with a collar of foam. */
+const rocks: [number, number, number][] = wide ? [[1000, 566, 1], [712, 706, 1.25], [932, 640, 0.9], [872, 540, 0.6]] : [[150, 420, 0.62], [226, 462, 0.6], [142, 596, 0.8]];
+const c = s.cable, mid = onCable(c, 0.5), cable = `M${c.from.join(' ')}Q${f(2 * mid[0] - (c.from[0] + c.to[0]) / 2)} ${f(2 * mid[1] - (c.from[1] + c.to[1]) / 2)} ${c.to.join(' ')}`;
+const ride = onCable(c, c.rest), boat = along(s.raft.path, 1);
+const tower = ([x, y]: P, k: number, dir: number) => `M${x} ${y - 8 * k}V${y + 62 * k}M${x + 15 * k * dir} ${y + 62 * k}L${x} ${y - 4 * k}L${x - 13 * k * dir} ${y + 62 * k}M${x - 7 * k} ${y + 28 * k}H${x + 7 * k}`;
+const b = s.bridge, half = b.w / 2;
+const stars = Array.from({ length: wide ? 64 : 34 }, (_, i) => ({ x: (i * 0.618034 % 1) * W, y: 14 + ((i * 0.7548 + (i % 5) * 0.11) % 1) * (wide ? 168 : 92), r: 0.8 + ((i * 7) % 5) * 0.3 }));
+---
+<svg class={`sheet ${sheet}`} viewBox={`0 0 ${W} ${H}`} fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{sheet === 'far' && <Fragment>
+  <circle class="sun" cx={wide ? 1010 : 196} cy={wide ? 92 : 48} r={wide ? 42 : 24} fill="var(--color-stone)" />
+  <path d={down(L.ridge1)} fill="var(--v1)" />
+  <path d={down(L.ridge2)} fill="var(--v2)" />
+</Fragment>}
+
+{sheet === 'land' && <Fragment>
+  <path d={down(L.hillL)} fill="var(--v3)" /><path d={wood(L.hillL, wide ? 700 : 70, wide ? 880 : 140, 5, wide ? 34 : 24)} fill="var(--v3)" />
+  <path d={down(L.hillR)} fill="var(--v3)" /><path d={wood(L.hillR, wide ? 1010 : 214, wide ? 1090 : 262, 9, wide ? 32 : 22)} fill="var(--v3)" />
+  <path d={`${soft(L.water)}Z`} fill="var(--water)" />
+
+  {is('bridge') && <g data-draw="bridge">
+    {/* Temple and ashram on the far bank, left of the bridge. The phone drawing has no room for it. */}
+    {wide && <g transform={`translate(${b.x - half - 58} ${b.y + 4}) scale(.95)`}>
+      <path d="M-46 8V-20H-14V8ZM16 8V-14H44V8Z" fill="var(--color-ivory)" /><path d="M-50-20H-10L-16-28H-44ZM12-14H48L42-22H18Z" fill="var(--color-flame)" />
+      <path d="M-16 8V-26C-16-52-8-70 0-84C8-70 16-52 16-26V8Z" fill="var(--color-ivory)" /><path d="M-13-38H13M-10-52H10M-6-66H6" stroke="var(--color-teal)" stroke-width="1.6" /><path d="M0-84V-104L15-98 0-92" fill="var(--color-flame)" stroke="var(--color-ink)" stroke-width="2" />
+      <path d="M-6 8V-8C-6-14 6-14 6-8V8ZM-39-12h5v8h-5zM-27-12h5v8h-5zM24-8h5v7h-5zM33-8h5v7h-5z" fill="var(--color-teal)" />
+    </g>}
+    <g stroke="var(--color-ink)">
+      <path d={`M${b.x - half} ${b.y + 8}V${b.y - half * 0.46}M${b.x + half} ${b.y + 8}V${b.y - half * 0.46}`} stroke-width={wide ? 6 : 4} />
+      <path d={`M${b.x - half - half * 0.28} ${b.y}L${b.x - half} ${b.y - half * 0.44}Q${b.x} ${b.y + half * 0.3} ${b.x + half} ${b.y - half * 0.44}L${b.x + half + half * 0.28} ${b.y}`} stroke-width={wide ? 2.2 : 1.6} />
+      <path d={Array.from({ length: 13 }, (_, i) => { const t = (i + 1) / 14, x = b.x - half + b.w * t, y = b.y - half * 0.44 + 4 * half * 0.37 * t * (1 - t); return `M${f(x)} ${f(y)}V${b.y}`; }).join('')} stroke-width={wide ? 1.3 : 1} />
+      <path d={`M${b.x - half - half * 0.4} ${b.y}H${b.x + half + half * 0.4}`} stroke-width={wide ? 5 : 3.6} />
+    </g>
+    {[0, 1, 2].map((i) => <g class="walk" style={`--i:${i};--w:${b.w}px`}><g transform={`translate(${b.x - half} ${b.y - 2}) scale(${wide ? 1 : 0.72})`}><path d="M-3 0-1-9M3 0 1-9" stroke="var(--color-ink)" stroke-width="2.4" /><path d="M-4-8C-5-16-3-19 0-19S5-16 4-8Z" fill={i === 1 ? 'var(--color-ivory)' : 'var(--color-flame)'} stroke="var(--color-ink)" stroke-width="1.2" /><circle cy="-23" r="3.6" fill="var(--color-ink)" /></g></g>)}
+  </g>}
+
+  {/* Foam lines follow the water. */}
+  <g stroke="#fff" stroke-width={wide ? 3 : 2.2} class="flow">{L.flow.map((l, i) => <path d={soft(l)} stroke-dasharray={['46 34 12 40', '20 44 64 30', '30 52 10 36'][i]} stroke-opacity={i === 1 ? 0.95 : 0.7} />)}</g>
+
+  <path d={wood(L.cliffL, wide ? -20 : -10, wide ? 520 : 50, 15, wide ? 74 : 44)} fill="var(--v5)" />
+  <path d={down(L.cliffL)} fill="var(--v4)" />
+  {L.litL.map((l) => <path d={poly(crag(l, 77, 0.1), true)} fill="var(--lit)" />)}
+  <path d={wood(L.cliffR.slice().reverse(), wide ? 1236 : 318, W + 20, 27, wide ? 78 : 46)} fill="var(--v5)" />
+  <path d={`${poly(L.cliffR)}Z`} fill="var(--v4)" />
+  {L.litR.map((l) => <path d={poly(crag(l, 83, 0.1), true)} fill="var(--lit)" />)}
+  <g stroke="#fff" stroke-opacity=".26" stroke-width={wide ? 2 : 1.5}>{strata(L.cracks, 91).map((d) => <path d={d} />)}</g>
+
+  <path d={down(L.terrace)} fill="var(--v5)" />
+  <path d={poly(L.terrace.slice(Math.floor(L.terrace.length * 0.38)))} stroke="var(--sand)" stroke-width={wide ? 13 : 9} />
+  <path d={poly(L.cliffL.slice(Math.floor(L.cliffL.length * (wide ? 0.8 : 0.78))))} stroke="var(--sand)" stroke-width={wide ? 11 : 8} />
+
+  {rocks.map(([x, y, k]) => <g transform={`translate(${x} ${y}) scale(${k})`}><path d="M-34 8C-22 14 20 15 36 7" stroke="#fff" stroke-width="5" /><path d="M-26 8C-27-2-17-13-6-15 3-20 15-13 20-5 25-1 27 4 27 8Z" fill="var(--v5)" /><path d="M-6-15C-10-7-13-1-12 7M20-5C13-4 8 0 7 7" stroke="#fff" stroke-opacity=".3" stroke-width="2" /></g>)}
+
+  {is('cable') && <g data-draw="cable">
+    <path d={tower(c.from, c.k, 1) + tower(c.to, c.k, -1)} stroke="var(--color-ink)" stroke-width={wide ? 4 : 3} />
+    <path d={cable} stroke="var(--color-ink)" stroke-width={wide ? 2.2 : 1.7} />
+    <g class="rider" style={`transform:translate(${f(ride[0])}px,${f(ride[1])}px)`}><g transform={`scale(${c.k})`}>
+      <path d="M-9-3H9" stroke="var(--color-ink)" stroke-width="5" /><path d="M0-2-3 23" stroke="var(--color-ink)" stroke-width="2.2" />
+      {/* Seated, leaning back, legs forward. */}
+      <path d="M-1 37-17 33M-1 37-19 40" stroke="var(--color-ink)" stroke-width="5.5" /><path d="M7 37C8 27 6 21 1 19-4 20-6 27-5 38Z" fill="var(--color-flame)" stroke="var(--color-ink)" stroke-width="1.6" /><path d="M0 24-3 8" stroke="var(--color-ink)" stroke-width="4" /><circle cx="4" cy="12" r="5.200" fill="var(--color-ivory)" stroke="var(--color-ink)" stroke-width="1.600" /><path d="M-1.500 11C-1 5 9 5 9.500 11Z" fill="var(--color-ink)" />
+    </g></g>
+  </g>}
+
+  {is('drop') && <g data-draw="drop">
+    {/* Steel platform bolted to the rock. */}
+    <g stroke="var(--color-ink)" stroke-width={wide ? 3.6 : 2.8}>{[[s.drop.x, s.drop.y, wide ? 1 : 0.66]].map(([x, y, k]) => <path transform={`translate(${x} ${y}) scale(${k})`} d="M-6 4H84M-6 4V10H84M4 10 74 46M28 10V22M52 10V35M4 10 28 22 52 10 74 22M82 4V-30M52 4V-26M22 4V-26M22-26H82M22-12H82" />)}</g>
+    <g transform={`translate(${s.drop.x} ${s.drop.y + 4})`}>
+      <path class="cord" d={`M0 0V${s.drop.hang}`} stroke="var(--color-ink)" stroke-width={wide ? 2.4 : 1.9} style="vector-effect:non-scaling-stroke" />
+      <g class="jumper"><g transform={`scale(${wide ? 1.16 : 0.84})`}>
+        <path d="M-2-1-4-17M3-1 2-17" stroke="var(--color-ink)" stroke-width="5" /><path d="M-7-15C-8-27-6-33-1-33S6-27 5-15Z" fill="var(--color-flame)" stroke="var(--color-ink)" stroke-width="1.600" /><path d="M-5-29-22-34M4-29 20-36" stroke="var(--color-ink)" stroke-width="4" /><circle cx="-1" cy="-40" r="5.600" fill="var(--color-ivory)" stroke="var(--color-ink)" stroke-width="1.600" /><path d="M-7-41C-7-48 5-48 5-41Z" fill="var(--color-ink)" />
+      </g></g>
+    </g>
+  </g>}
+
+  {is('swing') && <g data-draw="swing">
+    <g stroke="var(--color-ink)" stroke-width={wide ? 4 : 3}>{[[s.swing.x, s.swing.y, wide ? 1 : 0.68]].map(([x, y, k]) => <path transform={`translate(${x} ${y}) scale(${k})`} d="M4 0-92 0M0 0-60-46-88 0M-60-46V0M-30-23V0" />)}</g>
+    <g transform={`translate(${s.swing.x} ${s.swing.y})`}><g class="pendulum">
+      <path d={`M-1 0-7 ${s.swing.len}M1 0 7 ${s.swing.len}`} stroke="var(--color-ink)" stroke-width={wide ? 2.2 : 1.8} />
+      <g transform={`translate(0 ${s.swing.len}) scale(${wide ? 1.12 : 0.84})`}>
+        <path d="M-10 4H10" stroke="var(--color-ink)" stroke-width="4.500" /><path d="M-3 2 13 5 15 20M2 2 18 3 22 17" stroke="var(--color-ink)" stroke-width="5" /><path d="M-7 3C-8-10-5-17 0-17S7-10 6 3Z" fill="var(--color-ivory)" stroke="var(--color-ink)" stroke-width="1.600" /><path d="M-3-12-7-24M4-12 7-24" stroke="var(--color-ink)" stroke-width="4" /><circle cy="-24" r="5.400" fill="var(--color-ivory)" stroke="var(--color-ink)" stroke-width="1.600" /><path d="M-6-25C-6-32 6-32 6-25Z" fill="var(--color-flame)" stroke="var(--color-ink)" stroke-width="1.200" />
+      </g>
+    </g></g>
+  </g>}
+
+  {is('raft') && <g data-draw="raft"><g class="raft" style={`transform:translate(${f(boat[0])}px,${f(boat[1])}px) scale(${s.raft.k})`}><g class="bob">
+    <path d="M-74 9C-50 17-24 15 0 17S52 16 78 8" stroke="#fff" stroke-width="5" />
+    {[-36, -12, 13, 37].map((x, i) => <g transform={`translate(${x} ${Math.abs(x) > 20 ? -7 : -3})`}>
+      <path d="M-8-1C-9-15-6-22 0-22S9-15 8-1Z" fill={i % 2 ? 'var(--color-ivory)' : 'var(--color-ink)'} stroke="var(--color-ink)" stroke-width="1.600" />
+      <circle cy="-28" r="5.800" fill="var(--color-ivory)" stroke="var(--color-ink)" stroke-width="1.600" /><path d="M-6.500-28C-7-37 7-37 6.500-28Z" fill={i % 2 ? 'var(--color-flame)' : 'var(--color-lime)'} stroke="var(--color-ink)" stroke-width="1.400" />
+    </g>)}
+    <path d="M-68-12C-73-22-62-27-55-18-42-5-22-2 0-2S42-5 55-18C62-27 73-22 68-12 58 8 32 13 0 13S-58 8-68-12Z" fill="var(--color-flame)" stroke="var(--color-ink)" stroke-width="2.200" />
+    <path d="M-52-8C-36 2-18 5 0 5S36 2 52-8" stroke="var(--color-ivory)" stroke-width="2.400" /><path d="M-24 3-26 12M24 3 26 12" stroke="var(--color-ink)" stroke-width="2" />
+    {[-36, -12, 13, 37].map((x, i) => <g class="paddle" style={`--i:${i}`}><g transform={`translate(${x} ${Math.abs(x) > 20 ? -7 : -3})`}><path d="M-3-16 6-9 11-12M4-17 9-20" stroke="var(--color-ink)" stroke-width="3.600" /><path d="M7-25 17 14" stroke="var(--color-ink)" stroke-width="2.400" /><path d="M14 12C13 19 16 25 20 25S23 17 20 11Z" fill="var(--color-ink)" /></g></g>)}
+    <g class="spray" stroke="#fff" stroke-width="3.600"><path d="M72-6C82-14 88-12 94-18M76 4C88 2 92 4 102-2M66-16C72-26 78-26 80-34M-72 6C-82 2-88 4-94 0" /></g>
+  </g></g></g>}
+
+  {is('ghat') && <g transform={`translate(${s.ghat.x} ${s.ghat.y}) scale(${s.ghat.k})`}>
+    <path d="M-86-6H18L30 8H-86ZM-86 8H34L46 22H-86ZM-86 22H50L62 36H-86ZM-86 36H66L78 50H-86Z" fill="var(--color-stone)" /><path d="M-86 8H30M-86 22H46M-86 36H62M-86 50H78" stroke="var(--color-teal)" stroke-opacity=".5" stroke-width="2" />
+    <path d="M-72-6V-44H-16V-6Z" fill="var(--color-ivory)" /><path d="M-78-44H-10L-20-56H-68ZM-52-56C-52-72-44-78-44-90-44-78-36-72-36-56Z" fill="var(--color-flame)" /><path d="M-64-6V-24C-64-34-50-34-50-24V-6ZM-38-6V-24C-38-34-24-34-24-24V-6Z" fill="var(--color-teal)" />
+  </g>}
+
+  {is('desk') && <g transform={`translate(${s.desk.x} ${s.desk.y}) scale(${s.desk.k})`}>
+    <path d="M-46 26V-14H46V26Z" fill="var(--color-ivory)" /><path d="M-56-14 -44-38H44L56-14Z" fill="var(--color-flame)" stroke="var(--color-ink)" stroke-width="2" /><path d="M-34 26V-4H-8V26Z" fill="var(--color-teal)" /><path d="M4-5H36V10H4Z" fill="var(--color-teal)" /><path d="M0 11H40" stroke="var(--color-ink)" stroke-width="4" />
+    <path d="M62 27V-52" stroke="var(--color-ink)" stroke-width="3" /><path class="flag" d="M62-52C72-58 80-46 92-51V-31C80-26 72-38 62-32Z" fill="var(--color-lime)" stroke="var(--color-ink)" stroke-width="2" />
+    <path d="M-62 27H72" stroke="var(--sand)" stroke-width="6" />
+  </g>}
+</Fragment>}
+
+{sheet === 'light' && <Fragment>
+  <g class="stars" fill="#fff">{stars.map((p, i) => <circle cx={f(p.x)} cy={f(p.y)} r={p.r.toFixed(1)} class={i % 3 ? undefined : 'tw'} style={`--i:${i}`} />)}<path transform={wide ? "translate(1010 104) scale(1.1)" : "translate(208 58) scale(.66)"} d="M10-34A35 35 0 1 0 34 12 29 29 0 0 1 10-34Z" fill="var(--color-ivory)" /></g>
+  {is('camp') && <g data-draw="camp" transform={`translate(${s.camp.x} ${s.camp.y}) scale(${s.camp.k})`}>
+    <path class="glow" d="M-98 34C-112-30-58-88 4-86S108-40 104 34Z" fill="var(--color-flame)" />
+    {/* Small tent behind, large tent in front: a ridge tent seen a little from the side. */}
+    <g transform="translate(66 6) scale(.7)"><path d="M-34 26-6-34 46-30 70 26Z" fill="var(--color-stone)" stroke="var(--color-ink)" stroke-width="3" /><path d="M-34 26-6-34 24 26Z" fill="var(--color-ivory)" stroke="var(--color-ink)" stroke-width="3" /><path d="M-6-34-14 26H4Z" fill="var(--color-teal)" /></g>
+    <path d="M-58 30-20-46 42-40 74 30Z" fill="#d9481f" stroke="var(--color-ink)" stroke-width="2.400" /><path d="M-58 30-20-46 20 30Z" fill="var(--color-flame)" stroke="var(--color-ink)" stroke-width="2.400" />
+    <path d="M-20-46-34 30H-6Z" fill="var(--color-teal-deep)" /><path class="inside" d="M-20-46-34 30H-6Z" fill="var(--color-ivory)" /><path d="M-20-46C-22-20-28 6-40 28M-20-46C-18-18-12 8 0 28" stroke="var(--color-ink)" stroke-width="1.800" />
+    <path d="M-20-46-76 34M42-40 90 34M8-43 74 30" stroke="var(--color-ink)" stroke-width="1.400" />
+    {/* Fire ring */}
+    <g transform="translate(-88 34)"><path class="fire" d="M-9 0C-14-12-4-16-5-28 6-20 13-12 9 0Z" fill="var(--color-flame)" /><path class="fire two" d="M-4 0C-6-7-1-9-1-16 5-10 7-6 4 0Z" fill="var(--color-ivory)" /><path d="M-14 2 14-4M-14-4 14 2" stroke="var(--color-ink)" stroke-width="5" /></g>
+  </g>}
+  {is('ghat') && <g class="lamps">{(wide ? [[724, 662], [690, 690], [752, 706], [672, 738], [782, 744], [726, 770]] : [[132, 520], [120, 552], [152, 566], [112, 596], [140, 622], [166, 606]]).map(([x, y], i) => <g transform={`translate(${x} ${y}) scale(${wide ? 1 : 0.72})`}><g class="lamp" style={`--i:${i}`}><path d="M-9 0H9C7 6-7 6-9 0Z" fill="var(--color-ivory)" /><path d="M-3.500-1C-6-6 0-9 0-15 4-9 6-5 3.500-1Z" fill="var(--color-flame)" /></g></g>)}</g>}
+</Fragment>}
+
+{sheet === 'near' && <Fragment>
+  <path d={wood(L.near, wide ? -30 : -14, wide ? 520 : 96, 45, wide ? 150 : 92, 0.3) + wood(L.near, wide ? 1200 : 318, W + 30, 63, wide ? 108 : 0.1, 0.42) + (wide ? pine(604, 836, 84) + pine(660, 842, 58) : pine(120, 676, 56))} fill="var(--color-teal-deep)" />
+  <path d={down(L.near, H + 200)} fill="var(--color-teal-deep)" />
+</Fragment>}
+</svg>

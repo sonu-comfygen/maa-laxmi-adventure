@@ -9,7 +9,7 @@ import Categories from '@/components/home/Categories.astro';
 import Activities from '@/components/home/Activities.astro';
 import Campaign from '@/components/home/Campaign.astro';
 import Packages from '@/components/home/Packages.astro';
-import Rishikesh from '@/components/home/Rishikesh.astro';
+import Valley from '@/components/home/Valley.astro';
 import HowTo from '@/components/home/HowTo.astro';
 import Why from '@/components/home/Why.astro';
 import Gallery from '@/components/home/Gallery.astro';
@@ -27,17 +27,17 @@ const on = home.sections;
 const picks = activities.slice(1);
 const thumbs = picks.length > 3 ? [picks[0]!, picks[2]!, picks[3]!] : picks;
 const choices = activities.map((a) => ({ slug: a.slug, name: a.name, tagline: a.tagline, photo: a.hero?.src.replace(/\.webp$/, '-640.webp'), position: a.hero?.position }));
-/** Every section edge is painted in the colour of the section that follows, so switching one off in the admin leaves no stray stripe. */
+/** With both switched on, the categories are the controls of the activities section. Alone, they are their own section. Every section edge is painted in the colour of the section that follows, so switching one off in the admin leaves no stray stripe. */
 const show = {
-  facts: true, categories: on.categories, activities: on.activities && activities.length > 0, campaign: on.campaign, packages: on.packages && packages.length > 0, rishikesh: on.rishikesh, how: on.how,
+  facts: true, categories: on.categories && !(on.activities && activities.length > 0), activities: on.activities && activities.length > 0, campaign: on.campaign, packages: on.packages && packages.length > 0, rishikesh: on.rishikesh, how: on.how,
   why: on.why && home.why.length > 0, gallery: on.gallery && gallery.length > 0, reviews: on.reviews && (reviews.length > 0 || (business.googleRating.value > 0 && !!business.mapsUrl)), faqs: on.faqs && faqs.length > 0,
 };
 type Key = keyof typeof show;
-const GROUND: Record<Key, string> = { facts: 'var(--color-stone)', categories: 'var(--color-teal)', activities: 'var(--color-ivory)', campaign: 'var(--color-ivory)', packages: 'var(--color-ivory)', rishikesh: '#fff', how: 'var(--color-teal-deep)', why: 'var(--color-ivory)', gallery: 'var(--color-stone)', reviews: 'var(--color-flame)', faqs: '#fff' };
+const GROUND: Record<Key, string> = { facts: 'var(--color-stone)', categories: 'var(--color-teal)', activities: 'var(--color-teal)', campaign: 'var(--color-ivory)', packages: 'var(--color-ivory)', rishikesh: '#fff', how: 'var(--color-teal-deep)', why: 'var(--color-ivory)', gallery: 'var(--color-stone)', reviews: 'var(--color-flame)', faqs: '#fff' };
 const shown = (Object.keys(show) as Key[]).filter((k) => show[k]);
 const after = (k: Key): string => { const n = shown[shown.indexOf(k) + 1]; return n ? GROUND[n] : 'var(--color-teal-deep)'; };
 /** Sections with an edge already end in the colour of the photo call; the others show their own ground above it. */
-const lastGround = ['activities', 'faqs'].includes(shown.at(-1)!) ? GROUND[shown.at(-1)!] : 'var(--color-teal-deep)';
+const lastGround = shown.at(-1) === 'faqs' ? GROUND.faqs : 'var(--color-teal-deep)';
 const schema = [businessSchema(business), websiteSchema(), ...(on.activities && activities.length ? [itemListSchema('Adventure activities in Rishikesh', activities.map((a) => ({ name: a.name, path: `/activities/${a.slug}` })))] : []), ...(on.faqs && faqs.length ? [faqSchema(faqs)] : [])];
 ---
 <Site title="Maa Laxmi Adventure | Rafting, bungee and camping in Rishikesh" overlay schema={schema}>
@@ -51,10 +51,10 @@ const schema = [businessSchema(business), websiteSchema(), ...(on.activities && 
   </section>
   <FactsStrip activities={activities} business={business} next={after('facts')} />
   {show.categories && <Categories activities={activities} next={after('categories')} />}
-  {show.activities && <Activities activities={activities} />}
+  {show.activities && <Activities activities={activities} words={on.categories} next={after('activities')} />}
   {show.campaign && <Campaign content={home.campaign} next={after('campaign')} />}
   {show.packages && <Packages packages={packages} next={after('packages')} />}
-  {show.rishikesh && <Rishikesh content={home.rishikesh} business={business} next={after('rishikesh')} />}
+  {show.rishikesh && <Valley content={home.rishikesh} business={business} activities={show.activities || show.categories ? activities : []} next={after('rishikesh')} />}
   {show.how && <HowTo next={after('how')} />}
   {show.why && <Why items={home.why} next={after('why')} />}
   {show.gallery && <Gallery items={gallery} next={after('gallery')} />}

@@ -48,13 +48,13 @@ const year = new Date().getFullYear();
 </footer>
 
 <style>
-  .ft { position: relative; overflow-x: clip; background: var(--color-teal-deep); color: #fff; padding-top: clamp(7rem, 13vw, 11.5rem); }
+  .ft { position: relative; overflow-x: clip; background: var(--color-teal-deep); color: #fff; padding-top: clamp(5.5rem, 13vw, 11.5rem); }
   /* The hills stand on top of the footer and rise over whatever section comes before it. */
   .ft > :global(.edge.rise) { bottom: calc(100% - 1px); height: clamp(44px, 7.4vw, 124px); }
   /* Squash the hills instead of cropping them, or the tallest peaks end up flat. */
   .ft > :global(.edge.rise > svg) { height: max(100%, 11.8vw); scale: 1 .7; transform-origin: bottom; }
   .ridge { position: absolute; inset: 0 0 auto; width: 100%; height: clamp(84px, 11.6vw, 170px); color: rgb(255 91 53 / .75); }
-  .grid12 { position: relative; display: grid; gap: 44px 24px; grid-template-columns: 1fr 1fr; }
+  .grid12 { position: relative; display: grid; gap: 26px 24px; grid-template-columns: 1fr 1fr; }
   .intro, .place { grid-column: 1 / -1; }
   .intro p { margin-top: 22px; max-width: 36ch; line-height: 1.65; color: rgb(255 255 255 / .82); }
   .cta { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; font-size: .92rem; color: rgb(255 255 255 / .78); }

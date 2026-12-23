@@ -25,7 +25,7 @@ const top = sky(120, 520), field = sky(230, 900);
 const n = a.highlights.length;
 ---
 <div class="night on-dark relative isolate overflow-clip bg-[#06191f] text-white">
-  <section class="relative isolate flex min-h-[104svh] flex-col overflow-clip">
+  <section data-grow-to class="relative isolate flex min-h-[104svh] flex-col overflow-clip">
     {a.hero && <Photo src={a.hero.src} alt={a.hero.alt} position={a.hero.position} eager class="sink absolute inset-0 -z-20" />}
     <div class="fade absolute inset-0 -z-10"></div>
     <svg class="stars absolute inset-x-0 top-0 -z-10 h-[52svh] w-full" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMin slice" aria-hidden="true">{[0, 1, 2, 3].map((g) => <g class={`g${g}`}>{top.filter((s) => s.g === g).map((s) => <circle cx={s.x} cy={s.y} r={s.r} opacity={s.o} fill="#fff" />)}</g>)}</svg>

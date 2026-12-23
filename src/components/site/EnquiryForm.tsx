@@ -9,14 +9,17 @@ import { MAX_PARTICIPANTS, TIME_LABEL, TIME_SLOTS, type EnquiryKind, type TimeSl
 import { day } from '@/lib/format';
 import { waLink } from '@/lib/whatsapp';
 import { Calendar, shift } from './Calendar';
+import { SeasonNote } from './SeasonNote';
 import './enquiry-form.css';
 
-type Choice = { slug: string; name: string; note?: string; photo?: string; position?: string };
+type Choice = { slug: string; name: string; note?: string; photo?: string; position?: string; /** Ready-made texts, such as the rafting stretches. */ options?: string[]; /** Activities inside a package. */ parts?: string[] };
 export interface EnquiryFormProps {
   activities: Choice[]; packages: Choice[]; whatsapp: string; phone: string; phoneLabel: string;
   /** Today in India, from the server. */
   today: string;
   initial?: { kind?: EnquiryKind; activity?: string; package?: string; date?: string; participants?: number; time?: TimeSlot; name?: string; phone?: string };
+  /** The page is about one activity (initial.activity), so the form never asks which one. */
+  fixed?: boolean;
 }
 type Values = z.output<typeof enquirySchema>;
 type Name = FieldPath<EnquiryInput>;
@@ -24,15 +27,18 @@ const KINDS: { kind: EnquiryKind; label: string }[] = [{ kind: 'activity', label
 /** Screen order. Used to move focus to the first problem. */
 const ORDER: Name[] = ['activity', 'package', 'preferredDate', 'preferredTime', 'participants', 'name', 'phone', 'email', 'company', 'message'];
 
-export default function EnquiryForm({ activities, packages, whatsapp, phone, phoneLabel, today, initial = {} }: EnquiryFormProps) {
+/** Keeps '25 km' on one line. */
+const keep = (t: string) => t.replace(/(\d) km\b/g, '$1\u00a0km');
+
+export default function EnquiryForm({ activities, packages, whatsapp, phone, phoneLabel, today, initial = {}, fixed = false }: EnquiryFormProps) {
   const id = useId();
   const [ready, setReady] = useState(false);
-  const [result, setResult] = useState<{ values: Values; reference?: string } | null>(null);
+  const [result, setResult] = useState<{ values: Values; option: string; note?: string; reference?: string } | null>(null);
   const [failure, setFailure] = useState('');
   const panel = useRef<HTMLDivElement>(null);
   const kinds = KINDS.filter((k) => (k.kind !== 'package' || packages.length > 0) && (k.kind !== 'activity' || activities.length > 0));
   const startKind = initial.kind ?? (initial.package ? 'package' : activities.length ? 'activity' : 'general');
-  const { register, handleSubmit, setError, setValue, setFocus, clearErrors, reset, control, formState: { errors, isSubmitting } } = useForm<EnquiryInput, unknown, Values>({
+  const { register, handleSubmit, setError, setValue, getValues, setFocus, clearErrors, reset, control, formState: { errors, isSubmitting } } = useForm<EnquiryInput, unknown, Values>({
     resolver: zodResolver(enquirySchema), shouldFocusError: false,
     defaultValues: {
       kind: startKind, activity: initial.activity ?? '', package: initial.package ?? '', preferredDate: initial.date ?? '', preferredTime: initial.time ?? 'any',
@@ -45,16 +51,29 @@ export default function EnquiryForm({ activities, packages, whatsapp, phone, pho
   const [month, setMonth] = useState(false), [more, setMore] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
+  const options = fixed ? (activities.find((a) => a.slug === initial.activity)?.options ?? []) : [];
+  const [option, setOption] = useState('');
+  /** Room left for the note once the option is written in front of it. */
+  const room = 2000 - (options.length ? Math.max(...options.map((o) => o.length)) + 10 : 0);
+
   useEffect(() => setReady(true), []);
+  // The page can hand over a choice (the river on the rafting page), before or after this form has loaded.
+  useEffect(() => {
+    if (!fixed) return;
+    const take = () => { const v = document.getElementById('book')?.dataset.option; if (v && options.includes(v)) { setOption(v); setResult(null); if (!['activity', 'group'].includes(getValues('kind'))) setValue('kind', 'activity'); } };
+    take();
+    document.addEventListener('ml:option', take);
+    return () => document.removeEventListener('ml:option', take);
+  }, []);
   useEffect(() => { if (result) { panel.current?.focus({ preventScroll: true }); panel.current?.scrollIntoView({ block: 'center' }); } }, [result]);
 
-  const subjectOf = (v: Partial<Values>) => {
-    const activity = activities.find((a) => a.slug === v.activity)?.name, pack = packages.find((p) => p.slug === v.package)?.name;
+  const subjectOf = (v: Partial<Values>, opt = '') => {
+    const plain = activities.find((a) => a.slug === v.activity)?.name, activity = plain && opt ? `${plain} (${opt})` : plain, pack = packages.find((p) => p.slug === v.package)?.name;
     if (v.kind === 'package') return pack && `the ${pack} package`;
     if (v.kind === 'group') return activity ? `${activity} for a group` : 'a group booking';
     return v.kind === 'activity' ? activity : undefined;
   };
-  const chat = (v: Values, reference?: string) => waLink(whatsapp, { subject: subjectOf(v), date: v.preferredDate, participants: v.kind === 'general' ? undefined : v.participants, time: v.preferredTime, name: v.name, company: v.kind === 'group' ? v.company : undefined, message: v.message, reference });
+  const chat = ({ values: v, option: opt, note, reference }: NonNullable<typeof result>) => waLink(whatsapp, { subject: subjectOf(v, opt), date: v.preferredDate, participants: v.kind === 'general' ? undefined : v.participants, time: v.preferredTime, name: v.name, company: v.kind === 'group' ? v.company : undefined, message: note, reference });
   const focusFirst = (names: string[]) => {
     const first = ORDER.find((n) => names.includes(n));
     if (first === 'email' || first === 'message') setMore(true);
@@ -64,13 +83,14 @@ export default function EnquiryForm({ activities, packages, whatsapp, phone, pho
 
   const submit = handleSubmit(async (v) => {
     setFailure('');
-    const body: Values = { ...v, activity: v.kind === 'activity' || v.kind === 'group' ? v.activity : undefined, package: v.kind === 'package' ? v.package : undefined, company: v.kind === 'group' ? v.company : undefined, page: location.pathname };
+    const opt = v.kind === 'activity' || v.kind === 'group' ? option : '';
+    const body: Values = { ...v, message: [opt && `Option: ${opt}`, v.message].filter(Boolean).join('\n') || undefined, activity: v.kind === 'activity' || v.kind === 'group' ? v.activity : undefined, package: v.kind === 'package' ? v.package : undefined, company: v.kind === 'group' ? v.company : undefined, page: location.pathname };
     try {
       const { reference } = await call<EnquiryResponse>('/api/enquiries', { body });
-      setResult({ values: body, reference });
+      setResult({ values: body, option: opt, note: v.message, reference });
     } catch (e) {
       if (!(e instanceof ApiFailure)) throw e;
-      if (e.code === 'offline') { setResult({ values: body }); return; }
+      if (e.code === 'offline') { setResult({ values: body, option: opt, note: v.message }); return; }
       const known = Object.keys(e.fields).filter((k) => k in enquirySchema.shape);
       for (const k of known) setError(k as Name, { message: e.fields[k] });
       setFailure(e.message);
@@ -80,7 +100,7 @@ export default function EnquiryForm({ activities, packages, whatsapp, phone, pho
 
   if (result) {
     const { values: v, reference } = result;
-    const lines: [string, string | undefined][] = [['For', subjectOf(v)?.replace(/^(the|a) /, '')], ['Date', v.preferredDate && `${day(v.preferredDate)}${v.preferredTime !== 'any' ? `, ${TIME_LABEL[v.preferredTime].toLowerCase()}` : ''}`], ['People', v.kind === 'general' ? undefined : String(v.participants)]];
+    const lines: [string, string | undefined][] = [['For', subjectOf(v)?.replace(/^(the|a) /, '')], ['Option', keep(result.option) || undefined], ['Date', v.preferredDate && `${day(v.preferredDate)}${v.preferredTime !== 'any' ? `, ${TIME_LABEL[v.preferredTime].toLowerCase()}` : ''}`], ['People', v.kind === 'general' ? undefined : String(v.participants)]];
     return (
       <div ref={panel} tabIndex={-1} role="status" className="on-dark rounded-[var(--radius-card)] bg-teal p-6 text-white outline-none sm:p-9">
         <p className="font-head text-2xl leading-tight font-bold sm:text-3xl">{reference ? 'We have your request.' : 'One step left: send it on WhatsApp.'}</p>
@@ -92,10 +112,10 @@ export default function EnquiryForm({ activities, packages, whatsapp, phone, pho
           {lines.filter(([, value]) => value).map(([k, value]) => <div key={k} className="flex justify-between gap-4 border-b border-white/20 py-3"><dt className="text-white/75">{k}</dt><dd className="text-right font-bold">{value}</dd></div>)}
         </dl>
         <div className="mt-7 flex flex-wrap gap-3">
-          <a className="btn btn-primary" href={chat(v, reference)} target="_blank" rel="noopener"><MessageCircle aria-hidden className="size-5" />{reference ? 'Continue on WhatsApp' : 'Open WhatsApp'}</a>
+          <a className="btn btn-primary" href={chat(result)} target="_blank" rel="noopener"><MessageCircle aria-hidden className="size-5" />{reference ? 'Continue on WhatsApp' : 'Open WhatsApp'}</a>
           <a className="btn btn-glass" href={`tel:${phone}`}><Phone aria-hidden className="size-5" />{phoneLabel}</a>
         </div>
-        <button type="button" className="mt-4 min-h-11 font-bold underline underline-offset-4" onClick={() => { if (reference) reset(); setFailure(''); setResult(null); }}>{reference ? 'Send another request' : 'Change my details'}</button>
+        <button type="button" className="mt-4 min-h-11 font-bold underline underline-offset-4" onClick={() => { if (reference) { reset(); setOption(''); } setFailure(''); setResult(null); }}>{reference ? 'Send another request' : 'Change my details'}</button>
       </div>
     );
   }
@@ -134,6 +154,14 @@ export default function EnquiryForm({ activities, packages, whatsapp, phone, pho
       {problem(name)}
     </fieldset>
   );
+  const what1 = activities.find((a) => a.slug === initial.activity)?.name ?? 'Activity';
+  /** The put-in for rafting, or whatever choices the activity has. */
+  const picks = (
+    <fieldset className="ef-block">
+      <legend>Which one would you like?</legend>
+      <div className="ef-pills ef-options">{['', ...options].map((o) => <label key={o || 'any'}><input type="radio" name={`${id}-option`} value={o} checked={option === o} onChange={() => setOption(o)} />{o ? keep(o) : 'Not sure yet, help me choose'}</label>)}</div>
+    </fieldset>
+  );
   const days = Array.from({ length: 6 }, (_, i) => shift(today, i + 1));
   const other = !!date && !days.includes(date);
   const what = kind === 'package' ? packages.find((p) => p.slug === packSlug)?.name : kind === 'group' ? `${activities.find((a) => a.slug === slug)?.name ?? 'Group trip'}` : activities.find((a) => a.slug === slug)?.name;
@@ -145,14 +173,15 @@ export default function EnquiryForm({ activities, packages, whatsapp, phone, pho
           <legend className="sr-only">What are you planning?</legend>
           {kinds.map((k) => (
             <label key={k.kind}>
-              <input type="radio" value={k.kind} defaultChecked={k.kind === startKind} {...register('kind', { onChange: () => { clearErrors(); setFailure(''); } })} />{k.label}
+              <input type="radio" value={k.kind} defaultChecked={k.kind === startKind} {...register('kind', { onChange: () => { clearErrors(); setFailure(''); } })} />{fixed && k.kind === 'activity' ? what1 : k.label}
             </label>
           ))}
         </fieldset>
 
-        {kind === 'activity' && tiles('activity', 'What would you like to do?', activities)}
+        {(kind === 'activity' || kind === 'group') && options.length > 0 && picks}
+        {kind === 'activity' && !fixed && tiles('activity', 'What would you like to do?', activities)}
         {kind === 'package' && tiles('package', 'Which package?', packages)}
-        {kind === 'group' && <>{tiles('activity', 'What would the group like to do?', [{ slug: '', name: 'Not sure yet', note: 'Help us choose' }, ...activities])}{field('company', 'Company or group (optional)', (p) => <input {...p} {...register('company')} autoComplete="organization" />)}</>}
+        {kind === 'group' && <>{!fixed && tiles('activity', 'What would the group like to do?', [{ slug: '', name: 'Not sure yet', note: 'Help us choose' }, ...activities])}{field('company', 'Company or group (optional)', (p) => <input {...p} {...register('company')} autoComplete="organization" />)}</>}
 
         {kind !== 'general' && <>
           <fieldset className="ef-block" aria-describedby={errors.preferredDate ? `${id}-preferredDate-error` : undefined}>
@@ -163,6 +192,7 @@ export default function EnquiryForm({ activities, packages, whatsapp, phone, pho
             </div>
             {month && <div className="ef-month"><Calendar key={date} value={date ?? ''} today={today} onChange={(v) => { setDate(v); setMonth(false); }} /></div>}
             {problem('preferredDate')}
+            <SeasonNote className="ef-season" date={date} camping={activities.some((a) => a.slug === 'camping')} slugs={kind === 'package' ? (packages.find((p) => p.slug === packSlug)?.parts ?? []) : slug ? [slug] : []} />
           </fieldset>
           <div className="ef-two">
             <fieldset className="ef-block">
@@ -192,7 +222,7 @@ export default function EnquiryForm({ activities, packages, whatsapp, phone, pho
             <summary><Plus aria-hidden />{kind === 'general' ? 'Add an email address' : 'Add an email or a note'}</summary>
             <div className="grid gap-4 pt-3">
               {field('email', 'Email (optional)', (p) => <input {...p} {...register('email')} type="email" autoComplete="email" />)}
-              {kind !== 'general' && field('message', 'Special requirements (optional)', (p) => <textarea {...p} {...register('message')} rows={3} placeholder="Ages, weights, health, pick-up" />)}
+              {kind !== 'general' && field('message', 'Special requirements (optional)', (p) => <textarea {...p} {...register('message')} maxLength={room} rows={3} placeholder="Ages, weights, health, pick-up" />)}
             </div>
           </details>
         </fieldset>
@@ -200,7 +230,7 @@ export default function EnquiryForm({ activities, packages, whatsapp, phone, pho
         <div className="absolute -left-[9999px]" aria-hidden="true"><label>Website<input {...register('website')} tabIndex={-1} autoComplete="off" /></label></div>
         <div className="ef-send on-dark">
           {kind !== 'general' && <dl>
-            <div className="big"><dt>Your request</dt><dd className={what ? '' : 'empty'}>{what ?? 'Choose above'}</dd></div>
+            <div className="big"><dt>Your request</dt><dd className={what ? '' : 'empty'}>{what ?? 'Choose above'}{option && kind !== 'package' && <small>{keep(option)}</small>}</dd></div>
             <div><dt>Day</dt><dd className={date ? '' : 'empty'}>{date ? day(date, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Not chosen'}{date && time && time !== 'any' ? `, ${TIME_LABEL[time].toLowerCase()}` : ''}</dd></div>
             <div><dt>People</dt><dd>{count || '-'}</dd></div>
           </dl>}

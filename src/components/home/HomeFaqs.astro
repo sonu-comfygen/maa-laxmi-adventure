@@ -4,12 +4,12 @@ import type { Faqs } from '@/lib/settings';
 interface Props { faqs: Faqs }
 const list = Astro.props.faqs.slice(0, 6);
 ---
-{list.length > 0 && <section class="section bg-white" aria-labelledby="faqs-title">
-  <div class="wrap grid gap-x-16 gap-y-8 lg:grid-cols-[4fr_7fr]">
+{list.length > 0 && <section class="faqs bg-white" aria-labelledby="faqs-title">
+  <div class="wrap grid gap-x-16 gap-y-6 lg:grid-cols-[4fr_7fr]">
     <div class="lg:sticky lg:top-32 lg:self-start">
       <h2 id="faqs-title" class="t-section max-w-[11ch]" data-reveal="up">Before you pack a bag</h2>
-      <p class="t-lead mt-5 max-w-[34ch] text-slate">Short answers to what people ask us most. If yours is not here, send us a message.</p>
-      <a href="/faqs" class="go mt-3">See all questions <ArrowRight class="arrow size-5" aria-hidden="true" /></a>
+      <p class="t-lead mt-3 max-w-[34ch] lg:mt-5 text-slate">Short answers to what people ask us most. If yours is not here, send us a message.</p>
+      <a href="/faqs" class="go mt-1 lg:mt-3">See all questions <ArrowRight class="arrow size-5" aria-hidden="true" /></a>
     </div>
     <div class="border-t-2 border-ink">
       {list.map((f, i) => <details name="home-faq" open={i === 0} class="border-b border-line">
@@ -20,7 +20,8 @@ const list = Astro.props.faqs.slice(0, 6);
   </div>
 </section>}
 <style>
-  summary { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 1.35rem; list-style: none; transition: color 0.25s; }
+  .faqs { padding-block: clamp(2.25rem, 5.5vw, 5rem); }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 1.15rem; list-style: none; transition: color 0.25s; }
   summary::-webkit-details-marker { display: none; }
   h3 { font-size: clamp(1.1rem, 1.9vw, 1.45rem); font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; }
   summary:hover { color: var(--color-ember); }

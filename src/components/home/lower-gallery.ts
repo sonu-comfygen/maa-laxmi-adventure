@@ -10,6 +10,8 @@ const WIDE: Record<number, string[]> = {
   8: ['1/1/6/6', '1/6/4/10', '1/10/5/13', '4/6/7/10', '6/1/10/4', '6/4/10/6', '5/10/10/13', '7/6/10/10'],
 };
 export const MAX_TILES = 8;
+/** Phones show the first five. The full gallery is one tap away. */
+export const MAX_PHONE = 5;
 function phone(n: number): string[] {
   const out: string[] = [];
   let r = 1;
@@ -22,4 +24,4 @@ function phone(n: number): string[] {
   }
   return out;
 }
-export const tiles = (n: number): { wide: string; phone: string }[] => { const p = phone(n); return (WIDE[n] ?? []).map((wide, i) => ({ wide, phone: p[i] })); };
+export const tiles = (n: number): { wide: string; /** Empty: not shown on phones. */ phone: string }[] => { const p = phone(Math.min(n, MAX_PHONE)); return (WIDE[n] ?? []).map((wide, i) => ({ wide, phone: p[i] ?? '' })); };

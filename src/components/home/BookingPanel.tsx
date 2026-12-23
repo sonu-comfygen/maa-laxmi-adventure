@@ -7,6 +7,7 @@ import { MAX_PARTICIPANTS } from '@/lib/constants';
 import { day } from '@/lib/format';
 import { waLink } from '@/lib/whatsapp';
 import { Calendar, quickDays } from '@/components/site/Calendar';
+import { SeasonNote } from '@/components/site/SeasonNote';
 import './booking-panel.css';
 
 type Choice = { slug: string; name: string; tagline: string; photo?: string; position?: string };
@@ -86,7 +87,7 @@ function ActivityField({ items, value, onChange, optional, error }: { items: Cho
   );
 }
 
-function DateField({ value, onChange, today, error, openRef }: { value: string; onChange: (v: string) => void; today: string; error?: string; openRef: { current: (() => void) | null } }) {
+function DateField({ value, onChange, today, error, openRef, note }: { note: ReactNode; value: string; onChange: (v: string) => void; today: string; error?: string; openRef: { current: (() => void) | null } }) {
   const id = useId(), [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const close = useCallback((refocus: boolean) => { setOpen(false); if (refocus) button.current?.focus(); }, []);
@@ -101,6 +102,7 @@ function DateField({ value, onChange, today, error, openRef }: { value: string; 
         <ChevronDown size={19} className="chev" aria-hidden />
       </button>
       {error && <p className="bp-err" id={`${id}e`}>{error}</p>}
+      {note}
       <Pop open={open} onClose={close} label="Preferred date" wide>
         <div role="dialog" aria-label="Choose a date">
           <div className="bp-quick">{quickDays(today).map((q) => <button key={q.label} type="button" aria-pressed={value === q.date} onClick={() => pick(q.date)}>{q.label}<small>{day(q.date, { day: 'numeric', month: 'short' })}</small></button>)}</div>
@@ -209,7 +211,7 @@ export default function BookingPanel({ activities, whatsapp, phone, phoneLabel, 
           <div className={`bp-row ${group ? 'five' : 'four'}`} key={kind}>
             <ActivityField items={activities} value={slug} optional={group} error={errors.activity} onChange={(v) => { if (group) setGroupActivity(v); else setActivity(v); clear('activity'); }} />
             {group && <TextField label="Company or group" icon={<Building2 className="ic" strokeWidth={1.75} aria-hidden />} placeholder="Name" maxLength={120} autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} error={errors.company} />}
-            <DateField value={date} today={today} openRef={openDate} error={errors.preferredDate} onChange={(v) => { setDate(v); clear('preferredDate'); }} />
+            <DateField note={<SeasonNote className="bp-season" slugs={slug ? [slug] : []} date={date} camping={activities.some((a) => a.slug === 'camping')} />} value={date} today={today} openRef={openDate} error={errors.preferredDate} onChange={(v) => { setDate(v); clear('preferredDate'); }} />
             <PeopleField value={count} error={errors.participants} onChange={(v) => { if (group) setGroupPeople(v); else setPeople(v); clear('participants'); }} />
             <button type="submit" className="btn btn-primary bp-go">Find Your Adventure <ArrowRight size={19} className="arrow" aria-hidden /></button>
             <p className="bp-note"><b>Step 1 of 2.</b> Next: your name and number. You pay nothing here.</p>

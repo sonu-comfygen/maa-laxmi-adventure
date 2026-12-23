@@ -1,32 +1,44 @@
 ---
-/** Slanted photo cards. Desktop: one card is open and the rest wait as slices (only transform and clip-path move). Phones: a swipe row. */
+/**
+ * Slanted photo cards. Desktop: one card is open and the rest wait as slices (only transform and clip-path move). Phones: a swipe row.
+ * With `words`, the categories stand above as very large type and choose the card; the open card lights its word in return.
+ */
 import { ArrowLeft, ArrowRight, MapPin, Timer } from '@lucide/astro';
 import Photo from '@/components/ui/Photo.astro';
 import { inr } from '@/lib/format';
 import type { ActivityView } from '@/server/catalog';
-interface Props { activities: ActivityView[] }
+import Edge from '@/components/ui/Edge.astro';
+import type { Category } from '@/lib/constants';
+interface Props { activities: ActivityView[]; words: boolean; next: string }
+const { next } = Astro.props;
 const list = Astro.props.activities.slice(0, 7);
+const WORD: Partial<Record<Category, string>> = { water: 'Water', air: 'Air', mountain: 'Mountain', camping: 'Camping' };
+const cats = Astro.props.words ? (Object.keys(WORD) as Category[]).filter((c) => list.some((a) => a.category === c)) : [];
+/** Width of the row of words in em, so the type is as large as the line allows. */
+const em = (cats.reduce((n, c) => n + WORD[c]!.length * 0.71, 0) + (cats.length - 1) * 0.36).toFixed(2);
 /** Horizontal focal point, so a slice shows the person and not the sky next to them. */
 const fx = (p?: string) => { const v = parseFloat(p ?? ''); return Number.isFinite(v) && /^\s*[\d.]+%/.test(p ?? '') ? Math.min(80, Math.max(20, v)) : 50; };
 ---
-<section id="activities" class="act" aria-labelledby="act-title" data-act>
+<section id="activities" class="act on-dark" aria-labelledby="act-title" data-act>
   <div class="wrap head">
     <div data-reveal="up">
-      <p class="eyebrow">Our activities</p>
-      <h2 id="act-title" class="t-section"><span>Choose your</span><br />next adventure</h2>
+      {cats.length > 1 ? <h2 id="act-title" class="ask">Water, air or a quiet night out?</h2> : <h2 id="act-title" class="t-section"><span>Choose your</span><br />next adventure</h2>}
     </div>
     <div class="side">
-      <a href="/activities" class="go">View all activities <ArrowRight size={19} class="arrow" aria-hidden="true" /></a>
+      <a href="/activities" class="go">All activities <ArrowRight size={19} class="arrow" aria-hidden="true" /></a>
       <div class="btns"><button type="button" class="round" aria-label="Previous activity" data-prev><ArrowLeft size={20} aria-hidden="true" /></button><button type="button" class="round" aria-label="Next activity" data-next><ArrowRight size={20} aria-hidden="true" /></button></div>
     </div>
   </div>
+  {cats.length > 1 && <div class="wrap words" role="group" aria-label="Kind of activity" style={`--em:${em}`}>
+    {cats.map((c) => <button type="button" data-cat={c} aria-pressed={c === list[0]?.category ? 'true' : 'false'}>{WORD[c]}</button>)}
+  </div>}
   <div class="wrap hold">
     <ul class:list={['stage no-bar', list.length > 5 && 'many']} style={`--c:${list.length}`} data-stage>
       {list.map((a, i) => (
-        <li class:list={['it', i === 0 && 'on', i > 0 && 'after', i % 2 ? 'odd' : 'even']} style={`--i:${i};--fx:${fx(a.hero?.position)}`} data-it>
+        <li class:list={['it', i === 0 && 'on', i > 0 && 'after', i % 2 ? 'odd' : 'even']} style={`--i:${i};--fx:${fx(a.hero?.position)}`} data-it data-kind={a.category} data-grow={a.layout === 'swing' || a.layout === 'paddle' ? undefined : ''}>
           <article class="un">
             {a.hero && <div class="ph"><Photo src={a.hero.src} alt={a.hero.alt} position={a.hero.position} sizes="(max-width: 1023px) 90vw, 760px" /></div>}
-            <div class="full">
+            <div class="full" data-grow-text>
               <h3><a href={`/activities/${a.slug}`}>{a.name}</a></h3>
               <p class="tag">{a.summary}</p>
               <div class="meta">
@@ -41,21 +53,31 @@ const fx = (p?: string) => { const v = parseFloat(p ?? ''); return Number.isFini
       ))}
     </ul>
   </div>
+  <p class="wrap group"><a href="/book?kind=group" class="go">Groups: friends, colleges and companies <ArrowRight size={19} class="arrow" aria-hidden="true" /></a></p>
+  <Edge shape="torn" fill={next} />
 </section>
 
 <style>
-  .act { position: relative; overflow: clip; background: var(--color-ivory); padding-block: clamp(2.5rem, 5vw, 5rem) clamp(4rem, 7vw, 6.5rem); scroll-margin-top: 0; }
+  .act { position: relative; overflow: clip; background: var(--color-teal); color: #fff; padding-block: clamp(1.75rem, 2.6vw, 2.5rem) clamp(5.25rem, 13vw, 12rem); scroll-margin-top: 0; }
   .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; }
-  .head .t-section { margin-top: 10px; } .head .t-section span { font-weight: 500; }
+  .head .t-section span { font-weight: 500; }
+  @media (max-width: 639px) { .head { flex-wrap: nowrap; align-items: center; } .side .go { white-space: nowrap; } }
   .side { display: flex; align-items: center; gap: 24px; } .btns { display: none; gap: 10px; }
-  .hold { padding-inline: 0; margin-top: 26px; }
+  .ask { font-family: var(--font-head); font-weight: 600; font-size: clamp(1.2rem, 1.9vw, 1.7rem); line-height: 1.15; letter-spacing: -.03em; }
+  .words { display: flex; justify-content: space-between; margin-top: 6px; font-family: var(--font-head); font-weight: 700; font-size: min(calc((100vw - 2.5rem) / var(--em)), 7.6rem); line-height: 1; letter-spacing: -.055em; }
+  .words button { position: relative; min-height: 56px; padding-block: .1em .14em; color: rgb(255 255 255 / .5); transition: color .35s; } .words button:hover, .words [aria-pressed='true'] { color: #fff; }
+  .words button::after { content: ''; position: absolute; left: .04em; right: .06em; bottom: 0; height: max(3px, .05em); border-radius: 9px; background: var(--color-flame); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease-out-soft); } .words [aria-pressed='true']::after { transform: none; }
+  :global(html:not(.js)) .words { display: none; }
+  .words button:focus-visible { outline-offset: -2px; }
+  .group { margin-top: .5rem; } .group .go { font-size: clamp(.86rem, 4vw, .98rem); }
+  .hold { padding-inline: 0; margin-top: 18px; }
   .stage { display: flex; gap: 16px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding: 4px 34px 14px 36px; scroll-padding-inline: 36px; }
-  .it { position: relative; flex: none; width: min(76vw, 330px); height: min(118vw, 470px); scroll-snap-align: start; transform: skewX(-5deg); border-radius: 28px; overflow: clip; background: var(--color-teal); color: #fff; }
+  .it { position: relative; flex: none; width: min(76vw, 330px); height: min(108vw, 420px); scroll-snap-align: start; transform: skewX(-5deg); border-radius: 28px; overflow: clip; background: var(--color-teal-deep); color: #fff; }
   .un { position: absolute; inset: 0 -14%; transform: skewX(5deg); }
   .ph { position: absolute; inset: 0; } .ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(4 24 30 / .96), rgb(4 24 30 / .84) 38%, rgb(4 24 30 / .5) 54%, transparent 76%); }
   .full { position: absolute; inset: auto 0 0; padding: 0 calc(11% + 20px) 22px calc(11% + 22px); }
   h3 { font-family: var(--font-head); font-weight: 700; font-size: 1.85rem; line-height: 1.02; letter-spacing: -.04em; }
-  h3 a::after { content: ''; position: absolute; inset: 0; z-index: 1; } h3 a:focus-visible { outline: none; } .it:has(a:focus-visible) { box-shadow: 0 0 0 4px var(--color-ivory), 0 0 0 7px var(--color-ember); }
+  h3 a::after { content: ''; position: absolute; inset: 0; z-index: 1; } h3 a:focus-visible { outline: none; } .it:has(a:focus-visible) { box-shadow: 0 0 0 4px var(--color-teal), 0 0 0 7px var(--color-flame); }
   .tag { margin-top: 9px; font-size: .95rem; line-height: 1.5; color: rgb(255 255 255 / .92); }
   .meta { margin-top: 11px; display: flex; flex-wrap: wrap; gap: 5px 18px; font-size: .86rem; font-weight: 600; } .meta span { display: inline-flex; align-items: center; gap: 7px; } .meta :global(svg) { color: #ff9b80; }
   .foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / .25); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; font-size: .92rem; font-weight: 800; } .price small { font-weight: 600; }
@@ -63,9 +85,9 @@ const fx = (p?: string) => { const v = parseFloat(p ?? ''); return Number.isFini
   .mini { display: none; }
 
   @media (min-width: 1024px) {
-    .btns { display: flex; } .head { align-items: center; }
-    .hold { padding-inline: 48px; margin-top: 40px; }
-    .stage { --n: clamp(104px, 9.6vw, 136px); --g: 14px; --w: calc(100% - (var(--c) - 1) * (var(--n) + var(--g))); --e: .75s cubic-bezier(.3, .9, .25, 1); display: block; position: relative; height: clamp(500px, 43vw, 640px); padding: 0; overflow: visible; margin-inline: 14px 10px; }
+    .btns { display: flex; } .head { align-items: center; } .words { font-size: min(calc((100vw - 6rem) / var(--em)), 7.6rem); }
+    .hold { padding-inline: 48px; margin-top: 26px; } .group { margin-top: 14px; }
+    .stage { --n: clamp(104px, 9.6vw, 136px); --g: 14px; --w: calc(100% - (var(--c) - 1) * (var(--n) + var(--g))); --e: .75s cubic-bezier(.3, .9, .25, 1); display: block; position: relative; height: clamp(430px, 34vw, 560px); padding: 0; overflow: visible; margin-inline: 14px 10px; }
     .stage.many { --n: 98px; --g: 10px; }
     .it { position: absolute; left: calc(var(--i) * (var(--n) + var(--g))); top: 0; width: var(--w); height: 100%; border-radius: 0; background: none; overflow: visible; transform: skewX(-5deg); clip-path: inset(7% calc(100% - var(--n)) 0 0 round 28px); transition: transform var(--e), clip-path var(--e); }
     .it.odd { clip-path: inset(2% calc(100% - var(--n)) 6% 0 round 28px); }
@@ -94,12 +116,29 @@ const fx = (p?: string) => { const v = parseFloat(p ?? ''); return Number.isFini
   onPage((signal) => {
     const root = document.querySelector<HTMLElement>('[data-act]'), stage = root?.querySelector<HTMLElement>('[data-stage]');
     if (!root || !stage) return;
-    const o = { signal }, items = [...stage.querySelectorAll<HTMLElement>('[data-it]')], wide = matchMedia('(min-width: 1024px)');
+    const o = { signal }, items = [...stage.querySelectorAll<HTMLElement>('[data-it]')], cats = [...root.querySelectorAll<HTMLElement>('[data-cat]')], wide = matchMedia('(min-width: 1024px)');
     let at = 0, timer = 0;
-    const show = (i: number) => { at = (i + items.length) % items.length; items.forEach((el, k) => { el.classList.toggle('on', k === at); el.classList.toggle('after', k > at); }); };
+    const name = (i: number) => cats.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.cat === items[i]?.dataset.kind)));
+    const show = (i: number) => { at = (i + items.length) % items.length; items.forEach((el, k) => { el.classList.toggle('on', k === at); el.classList.toggle('after', k > at); }); name(at); };
     const move = (d: number) => { if (wide.matches) show(at + d); };
     root.querySelector('[data-prev]')?.addEventListener('click', () => move(-1), o);
     root.querySelector('[data-next]')?.addEventListener('click', () => move(1), o);
+    // Phones: the word follows the row and the row follows the word. While a tap is scrolling the row, the word stays put.
+    let going = 0;
+    const left = (el: HTMLElement) => el.offsetLeft - items[0]!.offsetLeft;
+    cats.forEach((c) => c.addEventListener('click', () => {
+      const i = items.findIndex((el) => el.dataset.kind === c.dataset.cat);
+      if (i < 0) return;
+      show(i);
+      if (!wide.matches) { going = performance.now(); stage.scrollTo({ left: left(items[i]!), behavior: calm() ? 'auto' : 'smooth' }); }
+    }, o));
+    let queued = 0;
+    stage.addEventListener('scroll', () => { if (!wide.matches && !queued) queued = requestAnimationFrame(() => {
+      queued = 0;
+      if (performance.now() - going < 700) return;
+      const end = stage.scrollLeft > stage.scrollWidth - stage.clientWidth - 8;
+      name(end ? items.length - 1 : items.reduce((best, el, i) => (Math.abs(left(el) - stage.scrollLeft) < Math.abs(left(items[best]!) - stage.scrollLeft) ? i : best), 0));
+    }); }, { signal, passive: true });
     items.forEach((el, i) => {
       el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(timer); timer = window.setTimeout(() => show(i), 140); }, o);
       el.addEventListener('pointerleave', () => clearTimeout(timer), o);
@@ -108,6 +147,6 @@ const fx = (p?: string) => { const v = parseFloat(p ?? ''); return Number.isFini
       el.addEventListener('click', (e) => { if (wide.matches && i !== at) { e.preventDefault(); show(i); } }, o);
       if (!calm()) el.addEventListener('pointermove', (e) => { if (!wide.matches || i !== at || e.pointerType !== 'mouse') return; const b = stage.getBoundingClientRect(); el.style.setProperty('--mx', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(2)); el.style.setProperty('--my', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(2)); }, { signal, passive: true });
     });
-    signal.addEventListener('abort', () => clearTimeout(timer));
+    signal.addEventListener('abort', () => { clearTimeout(timer); cancelAnimationFrame(queued); });
   });
 </script>

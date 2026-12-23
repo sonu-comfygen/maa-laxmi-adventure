@@ -1,5 +1,6 @@
 ---
 /** Campaign "river": wide water, moving wave edges, and the stretches drawn as one river to scale. */
+import { ArrowRight } from '@lucide/astro';
 import Photo from '@/components/ui/Photo.astro';
 import Edge from '@/components/ui/Edge.astro';
 import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
@@ -14,6 +15,7 @@ import Reviews from './Reviews.astro';
 import Related from './Related.astro';
 import Enquire from './Enquire.astro';
 import Video from './Video.astro';
+import { optionText } from '@/components/site/form-props';
 import { allFacts, km, paragraphs, type CampaignProps } from './parts';
 type Props = CampaignProps;
 const { a, packages, reviews, related, business, form } = Astro.props;
@@ -30,7 +32,7 @@ const path = `M${Array.from({ length: 113 }, (_, i) => { const x = 40 + i * 10; 
 const first = Math.max(0, runs.findIndex((r) => r.name.startsWith('Shivpuri')));
 const wave = 'M0 60C120 20 240 20 360 60S600 100 720 60 960 20 1080 60 1320 100 1440 60 1680 20 1800 60 2040 100 2160 60 2400 20 2520 60 2760 100 2880 60V140H0Z';
 ---
-<section class="hero on-dark relative isolate flex min-h-[100svh] flex-col justify-end overflow-clip bg-teal-deep text-white">
+<section data-grow-to class="hero on-dark relative isolate flex min-h-[100svh] flex-col justify-end overflow-clip bg-teal-deep text-white">
   {a.hero && <Photo src={a.hero.src} alt={a.hero.alt} position={a.hero.position} eager class="sink absolute inset-0 -z-20" />}
   <div class="scrim-left absolute inset-0 -z-10 max-md:hidden"></div><div class="shade absolute inset-0 -z-10"></div>
   <div class="absolute inset-x-0 top-0 -z-10 h-44 bg-linear-to-b from-teal-deep/75 to-transparent"></div>
@@ -71,7 +73,7 @@ const wave = 'M0 60C120 20 240 20 360 60S600 100 720 60 960 20 1080 60 1320 100 
       </div>}
       <ol class="list">
         {runs.map((r, i) => <li>
-          <button type="button" data-run={i} data-at={scaled ? X(r.km!) / 12 : 0} aria-pressed={i === first ? 'true' : 'false'}>
+          <button type="button" data-run={i} data-text={optionText(r)} data-at={scaled ? X(r.km!) / 12 : 0} aria-pressed={i === first ? 'true' : 'false'}>
             <span class="big">{r.km ?? r.meta}{r.km != null && <small> km</small>}</span>
             <span class="t-card mt-2 block">{r.name}</span>
             <span class="mt-2 block leading-relaxed text-white/85">{r.detail}</span>
@@ -81,7 +83,8 @@ const wave = 'M0 60C120 20 240 20 360 60S600 100 720 60 960 20 1080 60 1320 100 
         {scaled && <li class="lg:hidden"><p class="end-label font-bold">Rishikesh</p></li>}
       </ol>
     </div>
-    <p class="mt-10 text-sm text-white/75">Distances are approximate. The river level on the day decides what is possible.</p>
+    <div class="ask"><a href="#book" class="btn btn-primary" data-ask><span>Ask about <span data-ask-name>{optionText(runs[first]!)}</span></span><ArrowRight aria-hidden="true" class="arrow size-5 shrink-0" /></a></div>
+    <p class="mt-6 text-sm text-white/75">Distances are approximate. The river level on the day decides what is possible.</p>
   </div>
 </section>}
 
@@ -117,12 +120,21 @@ const wave = 'M0 60C120 20 240 20 360 60S600 100 720 60 960 20 1080 60 1320 100 
   import { onPage } from '@/lib/motion-page';
   onPage((signal) => document.querySelectorAll<HTMLElement>('[data-runs]').forEach((el) => {
     const buttons = [...el.querySelectorAll<HTMLButtonElement>('[data-run]')], stops = [...el.querySelectorAll<HTMLElement>('[data-stop]')];
-    const pick = (b: HTMLButtonElement) => {
+    const ask = el.parentElement?.querySelector<HTMLElement>('[data-ask]'), label = ask?.querySelector<HTMLElement>('[data-ask-name]');
+    let chosen = buttons.find((b) => b.getAttribute('aria-pressed') === 'true') ?? buttons[0];
+    const light = (b: HTMLButtonElement) => {
       el.style.setProperty('--from', `${b.dataset.at}%`);
-      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       stops.forEach((s) => s.toggleAttribute('data-on', s.dataset.stop === b.dataset.run));
     };
-    buttons.forEach((b) => { b.addEventListener('click', () => pick(b), { signal }); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(b); }, { signal }); });
+    const pick = (b: HTMLButtonElement) => {
+      chosen = b; light(b);
+      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (label) label.textContent = b.dataset.text ?? '';
+    };
+    // A mouse over a start only shows its water. The click chooses it, so the button below never changes on the way to it.
+    buttons.forEach((b) => { b.addEventListener('click', () => pick(b), { signal }); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') light(b); }, { signal }); b.addEventListener('pointerleave', () => light(chosen), { signal }); });
+    // The form picks this up now, or when it loads.
+    ask?.addEventListener('click', () => { const book = document.getElementById('book'); if (book) book.dataset.option = chosen.dataset.text; document.dispatchEvent(new Event('ml:option')); }, { signal });
   }));
 </script>
 <style>
@@ -137,6 +149,7 @@ const wave = 'M0 60C120 20 240 20 360 60S600 100 720 60 960 20 1080 60 1320 100 
   .stop { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--color-teal); border: 4px solid #fff; transition: transform 0.4s var(--ease-out-soft); }
   .stop[data-on] { transform: scale(1.5); }
   .stop.end { background: #fff; }
+  .ask { margin-top: clamp(2.25rem, 4vw, 3.25rem); } .ask .btn { white-space: normal; text-align: left; padding-block: .8rem; line-height: 1.3; }
   .list button { display: block; width: 100%; text-align: left; }
   .big { display: block; font-family: var(--font-head); font-weight: 700; letter-spacing: -0.04em; font-size: clamp(3rem, 5.4vw, 5rem); line-height: 0.95; transition: color 0.4s; }
   .big small { font-size: 0.35em; letter-spacing: 0; }

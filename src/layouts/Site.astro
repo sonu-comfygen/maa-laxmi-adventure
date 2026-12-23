@@ -19,5 +19,7 @@ const { overlay = false, wa, bookHref = '/book', ...rest } = Astro.props;
 </Base>
 <script>
   import { initGlide } from '@/lib/glide';
+  import { initGrow } from '@/lib/grow';
   initGlide();
+  initGrow();
 </script>

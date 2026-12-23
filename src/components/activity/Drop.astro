@@ -19,7 +19,7 @@ const [first, ...tail] = a.name.split(' ');
 const body = paragraphs(a.description);
 const [p1, p2, ...more] = a.images;
 ---
-<section class="hero on-dark relative isolate bg-teal-deep text-white">
+<section data-grow-to class="hero on-dark relative isolate bg-teal-deep text-white">
   <div class="photo overflow-clip">{a.hero && <Photo src={a.hero.src} alt={a.hero.alt} position={a.hero.position} eager sizes="(min-width:1024px) 48vw, 100vw" />}<span class="shade"></span></div>
   <div class="wrap grid-hero">
     <h1 class="name" style={`--len:${first!.length}`}><span class="v">{first}</span>{tail.length > 0 && <> <span class="t-script h">{tail.join(' ')}</span></>}<span class="sr-only"> in Rishikesh</span></h1>

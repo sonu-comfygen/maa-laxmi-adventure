@@ -5,11 +5,13 @@ import Photo from '@/components/ui/Photo.astro';
 import Edge from '@/components/ui/Edge.astro';
 import PageHero from '@/components/site/PageHero.astro';
 import GroupCall from '@/components/pages/GroupCall.astro';
+import RiverMap from '@/components/pages/RiverMap.astro';
 import Seasons from '@/components/pages/Seasons.astro';
 import { brandTitle, breadcrumbSchema } from '@/lib/schema';
 import { listActivities } from '@/server/catalog';
+import { getSetting } from '@/server/settings';
 import { img } from '../../scripts/data/images';
-const activities = await listActivities();
+const [activities, business] = await Promise.all([listActivities(), getSetting('business')]);
 const live = (...slugs: string[]) => slugs.flatMap((s) => activities.find((a) => a.slug === s) ?? []);
 const crumbs = [{ label: 'Home', href: '/' }, { label: 'Experiences' }];
 /** General public facts only. Bridge access changes, so nothing here says a crossing is open. Sources: docs/BUSINESS-VERIFICATION.md. */
@@ -60,6 +62,8 @@ const [morning, noon, evening] = [img('rafting-3'), img('zipline-2'), img('rishi
 
   <section class="wrap py-20 lg:py-28" aria-labelledby="places">
     <h2 id="places" class="t-section">Between adventures</h2>
+    <p class="t-lead mt-4 mb-8 max-w-[46ch] text-slate">The river from the first put-in down to the ghats in town. Touch a name to read about it.</p>
+    <RiverMap business={business} />
     <div class="places mt-12">
       {places.map((p, i) => { const ph = img(p.photo); return <article class={`p${i}`}>
         <div class:list={['overflow-clip', i === 0 ? 'mask-ridge' : 'rounded-[var(--radius-panel)]']} data-reveal={i === 0 ? 'up' : 'clip'}><Photo src={ph.src} alt={ph.alt} position={ph.position} sizes="(min-width:1024px) 50vw, 92vw" /></div>

@@ -1,5 +1,8 @@
 ---
-/** Pinned moment. A slanted frame opens to the full screen while you scroll, then the line arrives from both sides. Without scroll timelines it is a plain full-width photo. */
+/**
+ * The page's one cinematic moment. Line 1 is cut out of the paper as very large letters with the river behind them; the paper then opens and the full photo is there, with line 2.
+ * Without scroll timelines, or with reduced motion, it is one complete still photo with both lines on it.
+ */
 import { ArrowRight } from '@lucide/astro';
 import Edge from '@/components/ui/Edge.astro';
 import Photo from '@/components/ui/Photo.astro';
@@ -11,10 +14,17 @@ const photo = bySrc(content.image);
 /** The last word of line 2 is the brush word. */
 const words = content.line2.trim().split(/\s+/);
 const brush = words.pop() ?? '';
+/** Line 1 set in rows no longer than `max` letters. The type size follows the longest row, so any wording from the admin fits. */
+const rows = (max: number) => content.line1.trim().split(/\s+/).reduce<string[]>((out, w) => { const last = out.at(-1); if (last && last.length + w.length < max) out[out.length - 1] = `${last} ${w}`; else out.push(w); return out; }, []);
+const longest = (l: string[]) => Math.max(1, ...l.map((w) => w.length));
+const wide = rows(Math.max(longest(content.line1.split(/\s+/)), Math.ceil(content.line1.length * 0.56))), tall = rows(longest(content.line1.split(/\s+/)));
+/** An average letter is a little under half an em wide. */
+const size = (l: string[]) => (88 / (longest(l) * 0.47)).toFixed(2);
 ---
 <section class="campaign on-dark" aria-labelledby="campaign-title">
   <div class="pin">
     <div class="opening"><div class="photo"><Photo src={content.image} alt={photo?.alt ?? ''} position={photo?.position} sizes="(max-width:767px) 270vw, 125vw" class="raft" /></div><div class="shade"></div></div>
+    <Edge shape="rapids" fill={next} flip />
     <div class="wrap">
       <h2 id="campaign-title" class="t-campaign">
         <span class="l1">{content.line1}</span>{' '}
@@ -25,20 +35,27 @@ const brush = words.pop() ?? '';
         <a href="/book" class="btn btn-primary">Plan your day <ArrowRight class="arrow size-5" aria-hidden="true" /></a>
       </div>
     </div>
-    <Edge shape="rapids" fill={next} flip />
+    {([['wide', wide], ['tall', tall]] as const).map(([kind, list]) => <svg class={`paper ${kind}`} style={`--rows:${list.length};--vw:${size(list)}`} aria-hidden="true">
+      <mask id={`campaign-${kind}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+        <rect width="100%" height="100%" fill="#fff" />
+        <g>{list.map((t, i) => <text style={`--r:${i}`} x={kind === 'wide' ? '50%' : `${5 + (i % 2) * 14}%`} text-anchor={kind === 'wide' ? 'middle' : 'start'}>{t}</text>)}</g>
+      </mask>
+      <rect width="100%" height="100%" fill="var(--color-ivory)" mask={`url(#campaign-${kind})`} />
+    </svg>)}
   </div>
 </section>
 <style>
-  .campaign { position: relative; color: #fff; }
+  .campaign { position: relative; color: #fff; background: var(--color-ivory); }
   .pin { position: relative; isolation: isolate; overflow: clip; min-height: clamp(700px, 100svh, 900px); display: grid; }
   .opening, .photo, .shade { position: absolute; inset: 0; } .opening { z-index: -1; overflow: clip; background: var(--color-teal-deep); } .photo { overflow: clip; }
-  .wrap { display: grid; align-content: end; gap: 1.6rem; padding-block: 8rem clamp(6rem, 13vw, 11.5rem); }
+  .wrap { position: relative; z-index: 11; display: grid; align-content: end; gap: 1.6rem; padding-block: 8rem clamp(6rem, 13vw, 11.5rem); }
   .t-campaign { font-size: clamp(2.9rem, 14.4vw, 4.6rem); line-height: .94; }
   .l1, .l2 { display: block; }
   .brush { position: relative; display: inline-block; transform: rotate(-4deg); font-size: 1.16em; line-height: .9; }
   .brush svg { position: absolute; left: 2%; bottom: -.2em; width: 96%; height: .2em; }
   .shade { background: linear-gradient(0deg, var(--color-teal-deep) 0%, rgb(4 40 41 / .94) 40%, rgb(4 40 41 / .3) 60%, transparent 74%); }
   .foot { display: grid; justify-items: start; gap: 1.4rem; margin-top: .6rem; }
+  .paper { display: none; }
   @media (max-width: 767px) { .photo { bottom: 34%; } }
   @media (min-width: 768px) {
     .raft { object-position: 30% 50% !important; transform: scale(1.17) translateY(7.2%); }
@@ -48,22 +65,22 @@ const brush = words.pop() ?? '';
     .foot { grid-auto-flow: column; justify-content: space-between; align-items: end; margin: 0; }
     .shade { background: linear-gradient(180deg, rgb(4 24 30 / .5), rgb(4 24 30 / .1) 46%, transparent 60%), linear-gradient(0deg, rgb(4 24 30 / .82) 0%, rgb(4 24 30 / .3) 34%, transparent 58%); }
   }
-  @media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
-    @media (max-width: 767px) {
-      .photo { --timeline: view(); animation: open-s linear both; animation-timeline: var(--timeline); animation-range: entry 10% entry 80%; }
-      @keyframes open-s { from { clip-path: polygon(16% 14%, 92% 8%, 84% 88%, 8% 94%); } to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
-    }
-    @media (min-width: 768px) and (min-height: 600px) {
-      .campaign { height: 215svh; view-timeline: --camp block; } .pin { position: sticky; top: 0; height: 100svh; min-height: 0; }
-      .opening, .raft, .l1, .l2, .foot, .brush path { animation-timing-function: linear; animation-fill-mode: both; animation-duration: auto; animation-timeline: --camp; }
-      .opening { animation-name: open; animation-range: entry 30% contain 48%; }
-      @keyframes open { from { clip-path: polygon(33% 20%, 72% 20%, 67% 82%, 28% 82%); } to { clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%); } }
-      .raft { will-change: transform; animation-name: settle; animation-range: entry 0% contain 60%; } @keyframes settle { from { transform: scale(1.35); } to { transform: scale(1.17) translateY(7.2%); } }
-      .l1, .l2, .foot { animation-range: contain 30% contain 66%; } .l1 { animation-name: from-l; } .l2 { animation-name: from-r; } .foot { animation-name: from-b; animation-range: contain 52% contain 74%; }
-      @keyframes from-l { from { transform: translateX(-32vw); opacity: 0; } } @keyframes from-r { from { transform: translateX(32vw); opacity: 0; } } @keyframes from-b { from { transform: translateY(40px); opacity: 0; } }
-      .brush path { stroke-dasharray: 1; animation-name: ink; animation-range: contain 62% contain 80%; } @keyframes ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-      /* The water line belongs to the open photo only. */
-      .pin :global(.edge) { animation-name: from-b; animation-timing-function: linear; animation-fill-mode: both; animation-duration: auto; animation-timeline: --camp; animation-range: contain 34% contain 56%; }
-    }
+  @media (min-height: 560px) and (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
+    .campaign { height: 145svh; view-timeline: --camp block; } .pin { position: sticky; top: 0; height: 100svh; min-height: 0; }
+    .paper, .shade, .l2, .foot, .brush path { animation-timing-function: linear; animation-fill-mode: both; animation-duration: auto; animation-timeline: --camp; }
+    /* The paper stands in front of everything, but taps go through it. */
+    .paper { position: absolute; inset: 0; z-index: 12; width: 100%; height: 100%; pointer-events: none; transform-origin: var(--ox, 50%) var(--oy, 46%); animation-name: open; animation-range: entry 72% contain 62%; }
+    .paper text { font-family: var(--font-serif); font-weight: 800; font-style: italic; letter-spacing: -.035em; font-size: var(--fs); fill: #000; transform: translateY(calc(var(--mid) + (var(--r) - (var(--rows) - 1) / 2) * var(--fs) * .84 + var(--fs) * .27)); }
+    @keyframes open { 0% { transform: scale(1); opacity: 1; } 45% { transform: scale(1.55); } 74% { transform: scale(4); opacity: 1; } 100% { transform: scale(13); opacity: 0; } }
+    /* Line 1 has been read on the paper. It stays for screen readers. */
+    .l1 { position: absolute; width: 1px; height: 1px; overflow: clip; clip-path: inset(50%); }
+    .shade { animation-name: appear; animation-range: contain 34% contain 72%; }
+    .l2, .foot { animation-name: rise; animation-range: contain 44% contain 78%; } .foot { animation-range: contain 54% contain 88%; } .foot:focus-within { animation: none; }
+    .brush path { stroke-dasharray: 1; animation-name: ink; animation-range: contain 70% contain 100%; }
+    @keyframes appear { from { opacity: 0; } } @keyframes rise { from { transform: translateY(44px); opacity: 0; } } @keyframes ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @media (max-width: 767px) { .campaign { height: 118svh; } .paper.tall { display: block; --fs: min(calc(var(--vw) * 1vw), 25svh); --mid: calc(var(--rows) * var(--fs) * .42 + 5svh); --ox: 14%; --oy: 12%; animation-range: entry 58% contain 50%; } .shade { animation-range: entry 90% contain 60%; } .l2 { animation-range: contain 0% contain 80%; } .foot { animation-range: contain 15% contain 95%; } }
+    @media (min-width: 768px) { .paper.wide { display: block; --fs: min(calc(var(--vw) * 1vw), 40svh); --mid: 45svh; } .wrap { padding-top: 22svh; } .l2 { margin-left: 0; } }
+    /* Upright tablets: the letters stand near the top, so no empty paper comes before them. */
+    @media (min-width: 768px) and (max-aspect-ratio: 1) { .paper.wide { --mid: calc(var(--rows) * var(--fs) * .42 + 7svh); --oy: 16%; animation-range: entry 58% contain 55%; } }
   } }
 </style>

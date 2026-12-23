@@ -32,7 +32,7 @@ export const activityRows: ActivitySeed[] = [
   },
   {
     slug: 'bungee-jumping', name: 'Bungee Jumping', category: 'air', layout: 'drop', order: 2, featured: true, status: 'published',
-    tagline: 'Take the ultimate leap of faith',
+    tagline: 'Take the leap of faith',
     summary: 'A platform above a valley, a countdown, and a few seconds that feel much longer.',
     description: 'Nobody forgets the walk to the edge. You are weighed, harnessed and briefed, and then there is only open air and a river bed far below.\n\nJump sites near Rishikesh have their own weight, age and health rules. We share the current rules, slots and price when you enquire.',
     highlights: ['Open valley views from the platform', 'A few seconds of free fall, then the rebound', 'Solo, or cheer each other on as a group', 'Easy to pair with the giant swing'],
