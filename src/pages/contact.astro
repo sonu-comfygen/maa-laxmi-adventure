@@ -1,0 +1,34 @@
+---
+import Edge from '@/components/ui/Edge.astro';
+import { Clock, MapPin, Phone } from '@lucide/astro';
+import Site from '@/layouts/Site.astro';
+import WhatsApp from '@/components/ui/WhatsApp.astro';
+import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
+import MapCard from '@/components/site/MapCard.astro';
+import Enquire from '@/components/activity/Enquire.astro';
+import { formProps } from '@/components/site/form-props';
+import { brandTitle, breadcrumbSchema, businessSchema } from '@/lib/schema';
+import { waLink } from '@/lib/whatsapp';
+import { listActivities, listPackages } from '@/server/catalog';
+import { getSetting } from '@/server/settings';
+const [b, activities, packages] = await Promise.all([getSetting('business'), listActivities(), listPackages()]);
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Contact' }];
+---
+<Site title={brandTitle('Contact: call, WhatsApp or visit us in Rishikesh')} description={`Call ${b.phoneLabel}, message on WhatsApp or visit ${b.name} at ${b.address}. ${b.hours}. Directions and enquiry form.`} schema={[businessSchema(b), breadcrumbSchema(crumbs, '/contact')]} bookHref="#book">
+  <div class="top grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div class="in px-5 pt-8 pb-12 sm:px-8 lg:pt-14 lg:pb-20">
+      <Breadcrumbs crumbs={crumbs} />
+      <h1 class="t-campaign mt-2 !text-[clamp(3.2rem,7.4vw,7rem)]">Call, write or walk <span class="t-script !text-ember inline-block -rotate-3">in</span></h1>
+      <a href={`tel:${b.phone}`} class="mt-10 flex min-h-14 w-fit items-center gap-4 font-head text-[clamp(1.6rem,3.4vw,2.6rem)] font-bold tracking-tight hover:text-ember"><Phone aria-hidden="true" class="size-7 shrink-0 text-ember" stroke-width={1.75} />{b.phoneLabel}</a>
+      <a href={waLink(b.whatsapp)} target="_blank" rel="noopener" class="btn btn-dark mt-4"><WhatsApp />Message on WhatsApp</a>
+      <dl class="mt-10 max-w-lg border-t border-ink/20">
+        <div class="flex gap-4 border-b border-ink/20 py-5"><dt><MapPin aria-hidden="true" class="size-6 text-ember" stroke-width={1.75} /><span class="sr-only">Address</span></dt><dd><address class="text-lg leading-snug font-bold not-italic">{b.address}</address>{b.plusCode && <span class="mt-1 block text-slate">Plus code: {b.plusCode}</span>}</dd></div>
+        <div class="flex gap-4 border-b border-ink/20 py-5"><dt><Clock aria-hidden="true" class="size-6 text-ember" stroke-width={1.75} /><span class="sr-only">Hours</span></dt><dd class="text-lg font-bold">{b.hours}</dd></div>
+        {b.email && <div class="border-b border-ink/20 py-5"><dt class="text-slate">Email</dt><dd class="text-lg font-bold"><a href={`mailto:${b.email}`}>{b.email}</a></dd></div>}
+      </dl>
+    </div>
+    <MapCard business={b} class="max-lg:min-h-[30rem] lg:min-h-[calc(100svh-5rem)] lg:rounded-bl-[46px]" />
+  </div>
+  <Enquire title="Or send us a message" text="Ask anything: dates, prices, age limits, how to get here. We use your details only to answer you." subject="" form={formProps(b, activities, packages)} initial={{ kind: 'general' }} ground="bg-stone [--color-ember:#a92d0b] text-ink" class="mt-6 lg:mt-10" next=""><Edge slot="edge" side="top" fill="var(--color-ivory)" shape="torn" /></Enquire>
+</Site>
+<style>@media (min-width: 1024px) { .in { padding-left: max(3rem, calc((100vw - 1320px) / 2 + 3rem)); } }</style>

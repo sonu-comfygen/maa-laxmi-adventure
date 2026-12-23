@@ -1,0 +1,8 @@
+---
+/** Campaign h1: the last word in the brush font. One-word names get "in Rishikesh" instead. */
+interface Props { name: string; class?: string }
+const { name, class: cls = '' } = Astro.props;
+const words = name.split(' ');
+const [plain, brush] = words.length > 1 ? [words.slice(0, -1).join(' '), words.at(-1)] : [`${name} in`, 'Rishikesh'];
+---
+<h1 class:list={['t-campaign', cls]}><span class="block">{plain}</span> <span class="relative inline-block -rotate-3"><span class="t-script">{brush}</span><svg class="absolute -bottom-[0.12em] left-0 h-[0.16em] w-full" viewBox="0 0 300 18" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M4 13C70 4 190 2 296 6" stroke="var(--color-flame)" stroke-width="6" stroke-linecap="round" /></svg></span>{words.length > 1 && <span class="sr-only"> in Rishikesh</span>}</h1>

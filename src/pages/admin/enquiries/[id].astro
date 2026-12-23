@@ -1,0 +1,14 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import EnquiryDetail from '@/components/admin/ops/EnquiryDetail';
+import Missing from '@/components/admin/content/Missing.astro';
+import { can } from '@/server/auth';
+import { getEnquiry } from '@/server/admin/ops';
+const allowed = can(Astro.locals.user, 'enquiries.write');
+const id = Astro.params.id ?? '';
+const enquiry = allowed && /^[a-f0-9]{24}$/.test(id) ? await getEnquiry(id) : null;
+if (!allowed) Astro.response.status = 403; else if (!enquiry) Astro.response.status = 404;
+---
+<Admin title={enquiry ? enquiry.name : 'Enquiry'} permission="enquiries.write" back={{ href: '/admin/enquiries', label: 'Enquiries' }}>
+  {allowed && (enquiry ? <EnquiryDetail client:load initial={enquiry} /> : <Missing />)}
+</Admin>

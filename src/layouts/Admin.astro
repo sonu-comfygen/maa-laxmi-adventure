@@ -1,0 +1,73 @@
+---
+/**
+ * Admin shell. `permission` hides the page body from staff without it (pages with server-fetched data must also check it in their frontmatter).
+ * Slots: default, `actions` (buttons beside the title).
+ */
+import Base from './Base.astro';
+import '@/components/admin/shell/admin.css';
+import Mark from '@/components/admin/shell/Mark.astro';
+import Nav from '@/components/admin/shell/Nav.astro';
+import TopBar from '@/components/admin/shell/TopBar.astro';
+import { ArrowLeft, Menu, X } from '@lucide/astro';
+import { can, type Permission } from '@/server/auth';
+import { ROLE_LABEL } from '@/lib/admin-schemas';
+interface Props { title: string; permission?: Permission; /** Link to the list this page belongs to. */ back?: { href: string; label: string } }
+const { title, permission = 'admin.view', back } = Astro.props;
+const user = Astro.locals.user;
+const allowed = can(user, permission);
+---
+<Base title={`${title} | Maa Laxmi Adventure admin`} noindex>
+  <a href="#main" class="admin abtn abtn-primary fixed top-2 left-2 z-[100] -translate-y-24 focus:translate-y-0">Skip to content</a>
+  <div class="admin min-h-dvh bg-[#eef2f3] lg:pl-60 print:bg-white print:pl-0">
+    <aside class="no-print fixed inset-y-0 left-0 z-40 hidden w-60 overflow-y-auto bg-teal-deep [scrollbar-width:thin] [scrollbar-color:#ffffff40_transparent] lg:block">
+      <a href="/admin" class="mx-3 my-4 flex min-h-11 items-center rounded-lg px-3"><Mark /></a>
+      <Nav />
+    </aside>
+    <header class="no-print sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-white px-3 sm:px-6">
+      <button type="button" id="admin-menu" class="aicon lg:hidden" aria-label="Open menu" aria-haspopup="dialog"><Menu size={20} aria-hidden="true" /></button>
+      {user && <TopBar user={user} />}
+    </header>
+    <main id="main" class="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:py-8 print:p-0">
+      {allowed ? <>
+        <div class="no-print mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">{back && <a href={back.href} class="-mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-slate hover:text-ink"><ArrowLeft size={15} aria-hidden="true" />{back.label}</a>}<h1 class="text-2xl font-extrabold tracking-tight [overflow-wrap:anywhere]">{title}</h1></div>
+          <div class="flex flex-wrap items-center gap-2"><slot name="actions" /></div>
+        </div>
+        <slot />
+      </> : <div class="apanel mx-auto mt-10 max-w-lg p-8 text-center">
+        <h1 class="text-xl font-bold">You do not have access to this page</h1>
+        <p class="mt-2 text-sm text-slate">Your account role is {user ? ROLE_LABEL[user.role] : 'unknown'}. Ask an administrator if you need this section.</p>
+        <a href="/admin" class="abtn mt-5">Back to dashboard</a>
+      </div>}
+    </main>
+  </div>
+  <dialog id="admin-drawer" aria-label="Menu" class="admin m-0 h-dvh max-h-none w-72 max-w-[85vw] overflow-y-auto border-0 bg-teal-deep p-0 backdrop:bg-teal-deep/60">
+    <div class="flex items-center justify-between py-3 pr-3 pl-6"><Mark /><button type="button" data-close class="inline-flex size-11 items-center justify-center rounded-lg text-white hover:bg-white/10" aria-label="Close menu"><X size={20} aria-hidden="true" /></button></div>
+    <Nav />
+  </dialog>
+</Base>
+<script>
+  import { send } from '@/lib/admin-api';
+  /** New enquiries, shown beside the menu item. Checked when a page opens and once a minute while it is visible. */
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const count = async () => {
+    const badges = document.querySelectorAll<HTMLElement>('[data-new-enquiries]');
+    if (!badges.length) return clearInterval(timer);
+    if (document.hidden) return;
+    const n = await fetch('/api/admin/new-enquiries').then((r) => (r.ok ? r.json() : null)).then((d: { count: number } | null) => d?.count ?? 0, () => 0);
+    badges.forEach((b) => { b.hidden = n === 0; b.firstElementChild!.textContent = n > 99 ? '99+' : String(n); });
+  };
+  document.addEventListener('admin:enquiries', () => void count());
+  document.addEventListener('click', (e) => { document.querySelectorAll<HTMLDetailsElement>('[data-menu][open]').forEach((m) => { if (!m.contains(e.target as Node)) m.open = false; }); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll<HTMLDetailsElement>('[data-menu][open]').forEach((m) => { m.open = false; m.querySelector('summary')?.focus(); }); });
+  document.addEventListener('astro:page-load', () => {
+    clearInterval(timer); timer = setInterval(() => void count(), 60_000); void count();
+    document.querySelector('[data-sign-out]')?.addEventListener('click', () => { void send('/api/auth/logout', 'POST').finally(() => location.assign('/admin/login')); });
+    const d = document.getElementById('admin-drawer') as HTMLDialogElement | null;
+    const open = document.getElementById('admin-menu');
+    if (!d || !open || d.dataset.ready) return;
+    d.dataset.ready = '1';
+    open.addEventListener('click', () => d.showModal());
+    d.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t === d || t.closest('[data-close], a')) d.close(); });
+  });
+</script>

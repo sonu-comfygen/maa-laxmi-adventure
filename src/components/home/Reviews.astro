@@ -1,0 +1,71 @@
+---
+import { ArrowLeft, ArrowRight, ExternalLink } from '@lucide/astro';
+import Edge from '@/components/ui/Edge.astro';
+import Photo from '@/components/ui/Photo.astro';
+import Rating from './lower-Rating.astro';
+import type { Business } from '@/lib/settings';
+import type { ReviewView } from '@/server/catalog';
+interface Props { reviews: ReviewView[]; business: Business; next: string }
+const { reviews, business, next } = Astro.props;
+const g = business.googleRating;
+const many = reviews.length > 1;
+---
+{(reviews.length > 0 || (g.value > 0 && business.mapsUrl)) && <section class:list={['reviews relative overflow-clip bg-flame text-ink', reviews.length === 0 && 'none']} aria-labelledby="reviews-title">
+  <svg class="lines" viewBox="0 0 900 400" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M940 60C780 20 700 120 560 110S380 10 250 60 60 190-40 160M940 110c-150-40-230 60-370 54S390 70 270 116 70 246-40 220M940 165c-140-40-220 50-350 46S410 132 300 172 90 300-40 280M940 222c-130-36-210 40-330 36s-180-64-280-28S110 354-40 340M940 280c-120-30-200 30-310 26s-170-50-260-20S140 408-40 400" /></svg>
+  <div class="wrap relative">
+    {reviews.length === 0 ? <div class="empty">
+      <p class="figure font-head font-bold" data-reveal="up">{g.value.toFixed(1)}</p>
+      <div class="ask" data-reveal="up">
+        <Rating value={g.value} class="text-2xl" />
+        <h2 id="reviews-title" class="t-section mt-4 mb-5">on Google</h2>
+        <p class="t-lead font-medium">Our rating on Google in {g.asOf}. Read what people wrote there, in their own words.</p>
+        <a href={business.mapsUrl} target="_blank" rel="noopener" class="btn btn-ink mt-5">Read the reviews on Google <ExternalLink class="size-4.5" aria-hidden="true" /><span class="sr-only">(opens in a new tab)</span></a>
+      </div>
+    </div> : <div data-carousel>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h2 id="reviews-title" class="font-head text-xl font-bold tracking-tight sm:text-2xl">What people say</h2>
+        {many && <div class="flex gap-3"><button type="button" class="round" data-prev aria-label="Previous review"><ArrowLeft class="size-5" aria-hidden="true" /></button><button type="button" class="round" data-next aria-label="Next review"><ArrowRight class="size-5" aria-hidden="true" /></button></div>}
+      </div>
+      <ul class="track no-bar" data-track tabindex={many ? '0' : undefined} aria-label="Reviews">
+        {reviews.map((r) => <li class:list={['quote', r.photo && 'with-photo']}>
+          {r.photo && <div class="portrait mask-pebble"><Photo src={r.photo.src} alt={r.photo.alt} position={r.photo.position} sizes="(min-width:1024px) 340px, 160px" /></div>}
+          <figure>
+            <blockquote class:list={['font-semibold', r.text.length > 220 && 'long']}>{r.text}</blockquote>
+            <figcaption>
+              <Rating value={r.rating} class="text-xl" />
+              <span><b class="font-extrabold">{r.name}</b>{[r.activity, r.date].filter(Boolean).map((x) => `, ${x}`).join('')}</span>
+              {r.sourceUrl ? <a href={r.sourceUrl} target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-bold underline underline-offset-4">{r.source || 'Read the original'}<span class="sr-only"> (opens in a new tab)</span></a> : r.source && <span>{r.source}</span>}
+            </figcaption>
+          </figure>
+        </li>)}
+      </ul>
+      {g.value > 0 && business.mapsUrl && <p class="mt-8 border-t border-ink/25 pt-4 font-semibold"><a href={business.mapsUrl} target="_blank" rel="noopener" class="inline-flex min-h-11 items-center gap-2 underline underline-offset-4">{g.value.toFixed(1)} on Google, {g.asOf} <ExternalLink class="size-4" aria-hidden="true" /><span class="sr-only">(opens in a new tab)</span></a></p>}
+    </div>}
+  </div>
+  <Edge shape="torn" fill={next} flip />
+</section>}
+<script>
+  import { initCarousels, onPage } from '@/lib/motion-page';
+  onPage((signal) => document.querySelectorAll('.reviews').forEach((el) => initCarousels(el, signal)));
+</script>
+<style>
+  .reviews { padding-block: clamp(2rem, 3.5vw, 3.5rem) clamp(7rem, 14vw, 13rem); }
+  .reviews :focus-visible { outline-color: var(--color-ink); }
+  .lines { position: absolute; right: 0; top: 0; height: 100%; width: 100%; opacity: 0.14; }
+  .btn-ink { background: var(--color-ink); color: white; }
+  .btn-ink::before { background: var(--color-teal); }
+  .empty { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 1.5rem clamp(1.5rem, 5vw, 6rem); }
+  .figure { font-size: clamp(7.5rem, 33vw, 32rem); line-height: 0.74; letter-spacing: -0.09em; margin-left: -.05em; }
+  .ask { max-width: 27rem; padding-bottom: 1rem; }
+  .track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-top: clamp(1.5rem, 3vw, 2.5rem); }
+  .quote { flex: 0 0 100%; scroll-snap-align: start; padding-right: clamp(0rem, 4vw, 4rem); }
+  .quote.with-photo { display: grid; grid-template-columns: clamp(200px, 26vw, 340px) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+  .portrait { aspect-ratio: 5 / 6; overflow: clip; }
+  blockquote { font-size: clamp(1.6rem, 3.6vw, 3.1rem); line-height: 1.16; letter-spacing: -0.03em; text-wrap: pretty; max-width: 26ch; }
+  blockquote.long { font-size: clamp(1.3rem, 2.4vw, 2rem); line-height: 1.3; letter-spacing: -0.02em; max-width: 44ch; }
+  blockquote::before { content: '\201C'; } blockquote::after { content: '\201D'; }
+  figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-top: 1.75rem; }
+  @media (max-width: 1023px) { .empty { grid-template-columns: 1fr; } .figure { font-size: 52vw; margin-bottom: .06em; } }
+  @media (max-width: 379px) { .none .t-section { font-size: 1.8rem; } }
+  @media (max-width: 767px) { .quote.with-photo { grid-template-columns: 1fr; gap: 1.5rem; } .portrait { width: 130px; } }
+</style>

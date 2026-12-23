@@ -1,0 +1,15 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import EntityEditor from '@/components/admin/content/EntityEditor';
+import Missing from '@/components/admin/content/Missing.astro';
+import { can } from '@/server/auth';
+import { activityOptions, getRow } from '@/server/admin/content';
+const allowed = can(Astro.locals.user, 'content.write');
+const id = Astro.params.id ?? '';
+const row = allowed && /^[a-f0-9]{24}$/.test(id) ? await getRow('packages', id) : null;
+const activities = row ? await activityOptions() : [];
+if (!allowed) Astro.response.status = 403; else if (!row) Astro.response.status = 404;
+---
+<Admin title={row ? String(row.name) : 'Package'} permission="content.write" back={{ href: '/admin/packages', label: 'Packages' }}>
+  {allowed && (row ? <EntityEditor client:load kind="packages" row={row} activities={activities} /> : <Missing />)}
+</Admin>

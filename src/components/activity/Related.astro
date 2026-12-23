@@ -1,0 +1,27 @@
+---
+/** Slanted photo strip that closes each campaign page. */
+import { ArrowRight } from '@lucide/astro';
+import Photo from '@/components/ui/Photo.astro';
+import type { ActivityView } from '@/server/catalog';
+interface Props { items: ActivityView[]; title?: string; tone?: 'light' | 'dark' }
+const { items, title = 'Keep the day going', tone = 'dark' } = Astro.props;
+---
+{items.length > 0 && <section class:list={['overflow-clip pt-20 pb-32 lg:pt-28 lg:pb-52', tone === 'light' && 'on-dark text-white']} aria-labelledby="related-title">
+  <div class="wrap flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+    <h2 id="related-title" class="t-section">{title}</h2>
+    <a href="/activities" class="go">All activities<ArrowRight aria-hidden="true" class="arrow size-5" /></a>
+  </div>
+  <ul class="strip no-bar wrap mt-8 flex snap-x gap-4 overflow-x-auto py-2 lg:gap-6 lg:overflow-visible" data-reveal-group>
+    {items.slice(0, 4).map((r) => <li class="shrink-0 snap-start lg:shrink" data-reveal="up">
+      <a href={`/activities/${r.slug}`} class="group slant relative block h-[22rem] w-full bg-teal text-white lg:h-[25rem]">
+        <span class="unslant">{r.hero && <Photo src={r.hero.src} alt="" position={r.hero.position} sizes="(min-width:1024px) 38vw, 90vw" class="transition-transform duration-700 group-hover:scale-105" />}<span class="scrim-up absolute inset-0"></span></span>
+        <span class="un absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-6"><span><span class="t-card block">{r.name}</span><span class="mt-1 block text-sm leading-snug text-white/90">{r.tagline}</span></span><ArrowRight aria-hidden="true" class="size-6 shrink-0 transition-transform group-hover:translate-x-1" /></span>
+      </a>
+    </li>)}
+  </ul>
+</section>}
+<style>
+  .strip li { width: min(68vw, 17rem); }
+  .un { transform: skewX(5deg); }
+  @media (min-width: 1024px) { .strip li { flex: 1 1 0; width: auto; transition: flex-grow 0.6s var(--ease-out-soft), opacity 0.9s, transform 0.9s; } .strip li:hover, .strip li:focus-within { flex-grow: 1.45; } }
+</style>

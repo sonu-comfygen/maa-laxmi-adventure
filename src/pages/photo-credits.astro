@@ -1,0 +1,21 @@
+---
+import Site from '@/layouts/Site.astro';
+import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
+import { brandTitle, breadcrumbSchema } from '@/lib/schema';
+import { allPhotos } from '../../scripts/data/images';
+const photos = Object.values(allPhotos);
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Photo credits' }];
+---
+<Site title={brandTitle('Photo credits')} description="Photographers and licences for the pictures on this website." schema={[breadcrumbSchema(crumbs, '/photo-credits')]}>
+  <div class="wrap pt-8 pb-36 lg:pb-56 lg:pt-14">
+    <Breadcrumbs crumbs={crumbs} />
+    <h1 class="t-section mt-2 !text-[clamp(2.5rem,7vw,5.5rem)]">Photo credits</h1>
+    <p class="t-lead mt-5 max-w-[56ch] text-slate">Thank you to these photographers. The pictures are used under the licence named beside each one. Some were cropped. They do not show our staff or guests.</p>
+    <ul class="mt-12 grid gap-x-12 border-t border-ink/20 lg:grid-cols-2">
+      {photos.map((p) => <li class="grid grid-cols-[6.5rem_1fr] items-center gap-5 border-b border-ink/20 py-4 sm:grid-cols-[9rem_1fr]">
+        <img src={p.src.replace('.webp', '-640.webp')} alt="" width="144" height="104" loading="lazy" decoding="async" class="aspect-[4/3] w-full rounded-xl object-cover" style={p.position ? `object-position:${p.position}` : undefined} />
+        <div class="min-w-0"><p class="leading-snug">{p.alt}</p><p class="mt-1 text-sm text-slate"><a class="inline-flex min-h-8 items-center font-bold text-ink underline underline-offset-4" href={p.source} target="_blank" rel="noopener">{p.author}</a>, <a class="inline-flex min-h-8 items-center underline underline-offset-4" href={p.licenceUrl} target="_blank" rel="noopener">{p.licence}</a></p></div>
+      </li>)}
+    </ul>
+  </div>
+</Site>

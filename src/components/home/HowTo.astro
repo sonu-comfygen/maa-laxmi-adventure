@@ -1,0 +1,91 @@
+---
+import { BadgeCheck, CalendarDays, Mountain, Send } from '@lucide/astro';
+import Photo from '@/components/ui/Photo.astro';
+import Edge from '@/components/ui/Edge.astro';
+import { allPhotos } from '../../../scripts/data/images';
+interface Props { next: string }
+const forest = allPhotos['forest-dark'];
+const steps = [
+  { title: 'Choose Activity', text: 'River, rope, swing or camp. Pick one or mix a few.', icon: Mountain },
+  { title: 'Select Date', text: 'Tell us the day and how many people are coming.', icon: CalendarDays },
+  { title: 'Send Enquiry', text: 'Use the form or WhatsApp. It is a request, so you pay nothing here.', icon: Send },
+  { title: 'Confirm Experience', text: 'We reply with availability and the price. Your place is booked only after we confirm it with you.', icon: BadgeCheck },
+];
+/** Trails pass through the step markers: x 12.5, 37.5, 62.5, 87.5 % on desktop, y the same on phones. */
+const WIDE = 'M-40 214C30 236 90 206 150 160C250 82 330 40 450 60C590 84 610 196 750 190C880 184 930 62 1050 80C1130 92 1180 130 1250 96';
+const TALL = 'M34 -10C20 50 20 90 30 125C46 210 74 290 70 375C66 470 26 540 30 625C34 710 72 790 70 875C69 930 50 970 44 1010';
+---
+<section class="how on-dark relative isolate overflow-clip bg-teal-deep text-white" aria-labelledby="how-title" data-how>
+  <div class="absolute inset-0 -z-10 opacity-45"><Photo src={forest?.src ?? '/images/forest-dark.webp'} alt="" position={forest?.position} sizes="100vw" class="drift" /></div>
+  <div class="veil absolute inset-0 -z-10"></div>
+  <div class="wrap">
+    <h2 id="how-title" class="t-section max-w-[17ch]" data-reveal="up">Four steps from idea to adventure</h2>
+    <div class="trail">
+      {[['wide', '0 0 1200 260', WIDE], ['tall', '0 0 100 1000', TALL]].map(([kind, box, d]) => <div class={`line ${kind}`} data-trail={kind} aria-hidden="true">
+        <svg viewBox={box} preserveAspectRatio="none" fill="none"><path d={d} stroke="white" stroke-opacity=".28" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg>
+        <div class="drawn"><svg viewBox={box} preserveAspectRatio="none" fill="none"><path data-path d={d} stroke="var(--color-flame)" stroke-width="3" stroke-dasharray="11 9" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg></div>
+        <svg class="raft" viewBox="0 0 48 30" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15c3 9 8 11 21 11s18-2 21-11c-6 3-12 4-21 4S9 18 3 15z" fill="var(--color-teal)" /><path d="M16 18v-6M31 18v-6M12 12l-6 12M35 12l7 12" /><circle cx="16" cy="7.500" r="3" fill="var(--color-flame)" /><circle cx="31" cy="7.500" r="3" fill="var(--color-flame)" /></svg>
+      </div>)}
+      <ol>
+        {steps.map(({ title, text, icon: Icon }) => <li>
+          <span class="node"><Icon class="size-7" stroke-width={1.75} aria-hidden="true" /></span>
+          <div class="words"><h3 class="t-card">{title}</h3><p>{text}</p></div>
+        </li>)}
+      </ol>
+    </div>
+  </div>
+  <Edge shape="bank" fill={Astro.props.next} />
+</section>
+<script>
+  import { calm, onPage, onScrollFrame } from '@/lib/motion-page';
+  onPage((signal) => {
+    const root = document.querySelector<HTMLElement>('[data-how]');
+    if (!root || calm()) return;
+    root.classList.add('live');
+    const items = [...root.querySelectorAll<HTMLElement>('li')];
+    const trails = [...root.querySelectorAll<HTMLElement>('[data-trail]')].map((el) => {
+      const path = el.querySelector<SVGPathElement>('[data-path]')!;
+      return { el, path, tall: el.dataset.trail === 'tall', len: path.getTotalLength(), raft: el.querySelector<SVGElement>('.raft')!, drawn: el.querySelector<HTMLElement>('.drawn')! };
+    });
+    onScrollFrame(() => {
+      for (const t of trails) {
+        const box = t.el.getBoundingClientRect();
+        if (!box.height || box.bottom < -200 || box.top > innerHeight + 200) continue;
+        const p = Math.max(0, Math.min(1, t.tall ? (innerHeight * 0.62 - box.top) / box.height : (innerHeight * 0.92 - box.top) / (innerHeight * 0.5)));
+        const at = t.path.getPointAtLength(p * t.len), ahead = t.path.getPointAtLength(Math.min(1, p + 0.02) * t.len);
+        const [w, h] = t.tall ? [100, 1000] : [1200, 260];
+        const x = (at.x / w) * box.width, y = (at.y / h) * box.height;
+        const turn = t.tall ? 0 : Math.max(-22, Math.min(22, (Math.atan2(((ahead.y - at.y) / h) * box.height, ((ahead.x - at.x) / w) * box.width) * 180) / Math.PI));
+        t.raft.style.transform = `translate(${x}px, ${y}px) translate(-50%, -78%) rotate(${turn}deg)`;
+        t.drawn.style.clipPath = t.tall ? `inset(-20px -40px ${box.height - y}px -40px)` : `inset(-20px ${box.width - x}px -20px -60px)`;
+        items.forEach((li, i) => li.classList.toggle('on', (t.tall ? at.y / h : at.x / w) > 0.105 + i * 0.25));
+      }
+    }, signal);
+  });
+</script>
+<style>
+  .how .wrap { padding-block: clamp(2.5rem, 5vw, 5rem) clamp(8rem, 16vw, 15rem); }
+  .veil { background: linear-gradient(180deg, var(--color-teal-deep), rgb(4 40 41 / 0.7) 34%, rgb(4 40 41 / 0.55)); }
+  .trail { position: relative; margin-top: clamp(2.5rem, 4vw, 3.5rem); }
+  .line { position: absolute; z-index: 0; pointer-events: none; }
+  .line > svg:first-child, .drawn, .drawn svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .raft { position: absolute; left: 0; top: 0; z-index: 1; width: 58px; height: 36px; display: none; }
+  .live .raft { display: block; }
+  .node { position: relative; z-index: 3; display: grid; width: 68px; height: 68px; place-items: center; border-radius: 47% 53% 42% 58% / 55% 45% 58% 42%; background: var(--color-flame); color: var(--color-ink); transition: transform 0.6s var(--ease-out-soft), background-color 0.5s, color 0.5s; }
+  li:nth-child(even) .node { border-radius: 56% 44% 55% 45% / 43% 58% 42% 57%; }
+  .live li:not(.on) .node { transform: scale(0.8); background: var(--color-teal-mid); color: white; }
+  .words p { margin-top: 0.6rem; color: rgb(255 255 255 / 0.84); }
+  @media (min-width: 900px) {
+    .wide { inset: 0 0 auto; height: 260px; } .tall { display: none; }
+    ol { display: grid; grid-template-columns: repeat(4, 1fr); }
+    li { display: flex; flex-direction: column; align-items: center; padding-inline: 0.75rem; text-align: center; }
+    li:nth-child(1) { padding-top: 126px; } li:nth-child(2) { padding-top: 26px; } li:nth-child(3) { padding-top: 156px; } li:nth-child(4) { padding-top: 46px; }
+    .words { margin-top: 1.4rem; max-width: 15.5rem; }
+  }
+  @media (max-width: 899px) {
+    .wide { display: none; } .tall { inset: 0 auto 0 0; width: 100px; }
+    ol { display: grid; grid-auto-rows: 1fr; }
+    li { display: grid; grid-template-columns: 100px minmax(0, 1fr); align-items: center; gap: 1.1rem; min-height: 178px; }
+    .node { width: 58px; height: 58px; margin-left: 1px; } li:nth-child(even) .node { margin-left: 41px; }
+  }
+</style>

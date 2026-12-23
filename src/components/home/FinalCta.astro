@@ -1,0 +1,32 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import Photo from '@/components/ui/Photo.astro';
+import Edge from '@/components/ui/Edge.astro';
+import WhatsApp from '@/components/ui/WhatsApp.astro';
+import { waLink } from '@/lib/whatsapp';
+import { bySrc } from '../../../scripts/data/images';
+import type { Business, HomeContent } from '@/lib/settings';
+interface Props { content: HomeContent['cta']; business: Business; prev: string }
+const { content, business, prev } = Astro.props;
+const photo = bySrc(content.image);
+---
+<section class="final on-dark relative isolate overflow-clip bg-teal-deep text-white" aria-labelledby="final-title">
+  <div class="absolute inset-0 -z-10 overflow-clip"><div class="photo absolute inset-0 overflow-clip"><Photo src={content.image} alt={photo?.alt ?? ''} position={photo?.position} sizes="(max-width:767px) 190vw, 115vw" class="drift" /></div><div class="shade absolute inset-0"></div></div>
+  <Edge side="top" shape="torn" fill={prev} />
+  <div class="wrap">
+    <h2 id="final-title" class="t-campaign" data-reveal="up">{content.line1} <span class="whitespace-nowrap">{content.line2} <span class="brush t-script">{content.script}<svg viewBox="0 0 300 26" fill="none" aria-hidden="true" preserveAspectRatio="none"><path d="M4 18C70 7 168 3 296 9C214 9 132 14 74 23" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></svg></span></span></h2>
+    <p class="t-lead mt-8 max-w-[40ch] font-medium" data-reveal="up">{content.text}</p>
+    <div class="mt-8 flex flex-wrap gap-3" data-reveal="up">
+      <a href="/book" class="btn btn-primary">Book Your Adventure <ArrowRight class="arrow size-5" aria-hidden="true" /></a>
+      <a href={waLink(business.whatsapp)} target="_blank" rel="noopener" class="btn btn-glass"><WhatsApp /> Talk on WhatsApp<span class="sr-only"> (opens in a new tab)</span></a>
+    </div>
+  </div>
+</section>
+<style>
+  .final .wrap { display: flex; min-height: clamp(600px, 88svh, 860px); flex-direction: column; align-items: flex-start; justify-content: center; padding-block: clamp(8rem, 14vw, 12rem) clamp(6rem, 10vw, 9rem); }
+  .t-campaign { max-width: 11ch; font-size: clamp(2.9rem, 7.4vw, 7rem); }
+  .brush { position: relative; display: inline-block; transform: rotate(-4deg); font-size: 1.16em; line-height: 0.9; }
+  .brush svg { position: absolute; left: 0; bottom: -0.16em; width: 100%; height: 0.2em; }
+  .shade { background: linear-gradient(0deg, var(--color-teal-deep) 0%, rgb(4 40 41 / 0.4) 30%, transparent 60%), linear-gradient(90deg, rgb(4 24 30 / 0.74) 0%, rgb(4 24 30 / 0.4) 45%, transparent 75%); }
+  @media (max-width: 767px) { .final .wrap { justify-content: flex-end; min-height: 860px; padding-bottom: 4.5rem; } .photo { bottom: 42%; } .final .btn { width: 100%; } .shade { bottom: 41.8%; background: linear-gradient(0deg, var(--color-teal-deep) 0%, rgb(4 40 41 / 0.3) 30%, transparent 55%); } }
+</style>

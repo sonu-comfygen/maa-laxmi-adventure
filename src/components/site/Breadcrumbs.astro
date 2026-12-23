@@ -1,0 +1,10 @@
+---
+import type { Crumb } from '@/lib/schema';
+interface Props { crumbs: Crumb[]; tone?: 'light' | 'dark'; class?: string }
+const { crumbs, tone = 'dark', class: cls = '' } = Astro.props;
+---
+<nav aria-label="Breadcrumb" class:list={['text-sm font-semibold', tone === 'light' ? 'text-white/85' : 'text-slate', cls]}>
+  <ol class="flex flex-wrap items-center gap-x-2">
+    {crumbs.map((c, i) => <li class="flex items-center gap-2">{i > 0 && <span aria-hidden="true" class="opacity-60">/</span>}{c.href ? <a href={c.href} class="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{c.label}</a> : <span aria-current="page">{c.label}</span>}</li>)}
+  </ol>
+</nav>

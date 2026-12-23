@@ -1,0 +1,85 @@
+---
+/** Full-screen phone menu. A native dialog gives the focus trap, Escape and the inert page behind it. */
+import { ArrowRight, Phone } from '@lucide/astro';
+import Logo from '@/components/ui/Logo.astro';
+import Photo from '@/components/ui/Photo.astro';
+import WhatsApp from '@/components/ui/WhatsApp.astro';
+import { NAV, isCurrent } from './nav';
+import { getSetting } from '@/server/settings';
+import { waLink } from '@/lib/whatsapp';
+interface Props { bookHref?: string }
+const { bookHref = '/book' } = Astro.props;
+const [business, home] = await Promise.all([getSetting('business'), getSetting('home')]);
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+<dialog id="mobile-nav" class="mn on-dark" aria-label="Menu" data-mobile-nav>
+  <div class="in">
+    <div class="pic" aria-hidden="true"><div><Photo src={home.hero.imageMobile} alt="" sizes="60vw" position="60% 50%" /></div></div>
+    <div class="top">
+      <a href="/"><Logo tone="light" class="text-[15.4px]" /><span class="sr-only"> home</span></a>
+      <button type="button" class="x" aria-label="Close menu" data-close><i></i><i></i></button>
+    </div>
+    <nav aria-label="Menu">
+      <ul>{NAV.map((n, i) => <li style={`--i:${i}`}><a href={n.href} aria-current={isCurrent(n.href, path) ? 'page' : undefined}><span>{n.label}</span></a></li>)}</ul>
+    </nav>
+    <div class="acts">
+      <a href={bookHref} class="btn btn-primary w-full">Book Adventure <ArrowRight size={19} class="arrow" aria-hidden="true" /></a>
+      <div class="two">
+        <a href={waLink(business.whatsapp)} target="_blank" rel="noopener" class="btn btn-glass"><WhatsApp class="size-5" /> WhatsApp</a>
+        <a href={`tel:${business.phone}`} class="btn btn-glass"><Phone size={18} aria-hidden="true" /> Call us</a>
+      </div>
+      <p>{business.phoneLabel}<span aria-hidden="true"> · </span>{business.hours}</p>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .mn { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: #fff; background: var(--color-teal-deep); overflow: clip; clip-path: circle(0 at calc(100% - 40px) 36px); transition: clip-path .65s var(--ease-out-soft); }
+  .mn.on { clip-path: circle(160vmax at calc(100% - 40px) 36px); }
+  .mn::backdrop { background: transparent; }
+  .in { position: relative; display: flex; flex-direction: column; min-height: 100%; height: 100%; overflow-y: auto; overflow-x: clip; padding: 0 20px max(20px, env(safe-area-inset-bottom)); }
+  .top { position: relative; display: flex; align-items: center; justify-content: space-between; height: 72px; flex: none; }
+  .x { position: relative; width: 48px; height: 48px; margin-right: -4px; }
+  .x i { position: absolute; left: 11px; top: 23px; width: 26px; height: 2.5px; border-radius: 9px; background: currentColor; transition: transform .5s .12s var(--ease-out-soft); }
+  .x i:first-child { transform: translateY(-8px); } .x i:last-child { transform: translateY(8px); }
+  .on .x i:first-child { transform: rotate(45deg); } .on .x i:last-child { transform: rotate(-45deg); background: var(--color-flame); }
+  nav { position: relative; margin-block: auto; padding-block: 8px; }
+  li { opacity: 0; transform: translateY(34px) rotate(3deg); transform-origin: left; transition: opacity .5s, transform .7s var(--ease-out-soft); transition-delay: calc(var(--i) * 45ms + 140ms); }
+  .on li { opacity: 1; transform: none; }
+  li a { position: relative; display: inline-flex; align-items: center; min-height: 46px; font-family: var(--font-serif); font-style: italic; font-weight: 800; font-size: clamp(2.1rem, 6.3svh, 3.2rem); line-height: 1.12; letter-spacing: -.025em; text-shadow: 0 2px 22px rgb(4 40 41 / .8); }
+  li a[aria-current] { color: var(--color-flame); }
+  li a[aria-current]::after { content: ''; position: absolute; left: 0; right: -8px; bottom: 2px; height: 4px; border-radius: 9px 3px; background: var(--color-flame); transform: rotate(-1.5deg); }
+  .pic { position: absolute; top: 84px; right: -26%; width: 74%; height: 56%; transform: skewX(-7deg) translateX(30%); opacity: 0; border-radius: 34px; overflow: clip; transition: transform .9s .15s var(--ease-out-soft), opacity .6s .15s; }
+  .pic > div { position: absolute; inset: 0 -14%; transform: skewX(7deg); }
+  .pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(4 40 41 / .72), rgb(4 40 41 / .1) 70%); }
+  .on .pic { transform: skewX(-7deg); opacity: 1; }
+  .acts { position: relative; display: grid; gap: 10px; flex: none; opacity: 0; transform: translateY(24px); transition: opacity .5s .4s, transform .7s .4s var(--ease-out-soft); }
+  .on .acts { opacity: 1; transform: none; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .two .btn { padding-inline: 10px; }
+  .acts p { text-align: center; font-size: .86rem; font-weight: 600; color: rgb(255 255 255 / .8); }
+  @media (min-width: 640px) { .in { padding-inline: 32px; } .pic { right: -8%; width: 58%; height: 66%; } .acts { grid-template-columns: 1fr 1.2fr; align-items: center; } .acts p { grid-column: 1 / -1; text-align: left; } }
+  @media (min-width: 1024px) { .mn { display: none; } }
+  @media (max-height: 620px) { li a { font-size: 1.75rem; } }
+</style>
+
+<script>
+  import { onPage, calm } from '@/lib/motion-page';
+  onPage((signal) => {
+    const d = document.querySelector<HTMLDialogElement>('[data-mobile-nav]'), burger = document.querySelector<HTMLButtonElement>('[data-burger]');
+    if (!d || !burger) return;
+    const o = { signal }, html = document.documentElement;
+    let timer = 0;
+    const close = (now = false) => {
+      if (!d.open) return;
+      d.classList.remove('on'); clearTimeout(timer);
+      const end = () => { d.close(); html.style.overflow = ''; };
+      if (now || calm()) end(); else timer = window.setTimeout(end, 420);
+    };
+    burger.addEventListener('click', () => { clearTimeout(timer); if (!d.open) d.showModal(); html.style.overflow = 'hidden'; void d.offsetWidth; d.classList.add('on'); }, o);
+    d.querySelector('[data-close]')?.addEventListener('click', () => close(), o);
+    d.addEventListener('cancel', (e) => { e.preventDefault(); close(); }, o);
+    d.addEventListener('click', (e) => { const a = (e.target as Element).closest('a'); if (a && new URL(a.href).pathname === location.pathname) close(); }, o);
+    matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) close(true); }, o);
+    signal.addEventListener('abort', () => close(true));
+  });
+</script>

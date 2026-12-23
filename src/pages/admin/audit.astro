@@ -1,0 +1,10 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { can } from '@/server/auth';
+import Audit from '@/components/admin/ops/Audit';
+import { auditEntities } from '@/server/admin/ops';
+const allowed = can(Astro.locals.user, 'users.write');
+if (!allowed) Astro.response.status = 403;
+const entities = allowed ? await auditEntities() : null;
+---
+<Admin title="Audit log" permission="users.write">{entities && <Audit client:load entities={entities} />}</Admin>

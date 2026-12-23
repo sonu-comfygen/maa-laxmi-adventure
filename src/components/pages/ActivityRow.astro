@@ -1,0 +1,45 @@
+---
+/** One activity in the listing. Five photo-led compositions take turns. */
+import { ArrowRight } from '@lucide/astro';
+import Edge from '@/components/ui/Edge.astro';
+import Photo from '@/components/ui/Photo.astro';
+import { inr } from '@/lib/format';
+import type { ActivityView } from '@/server/catalog';
+interface Props { a: ActivityView; shape: number }
+const { a, shape } = Astro.props;
+const pic = ([0, 1, 4].includes(shape) ? a.images[0] : null) ?? a.hero;
+const sizes = shape === 2 ? '100vw' : '(min-width:1024px) 62vw, 100vw';
+---
+<article class:list={['row', `s${shape}`, shape === 2 ? 'on-dark text-white' : 'wrap']} aria-labelledby={`row-${a.slug}`}>
+  {pic && <a href={`/activities/${a.slug}`} tabindex="-1" aria-hidden="true" class:list={['pic group block overflow-clip', shape === 0 && 'slant', shape === 3 && 'mask-pebble', shape === 4 && 'mask-ridge']}><span class={shape === 0 ? 'unslant' : 'contents'}><Photo src={pic.src} alt="" position={pic.position} sizes={sizes} class="transition-transform duration-1000 group-hover:scale-[1.04]" /></span></a>}
+  {shape === 2 && <span class="scrim-left pointer-events-none absolute inset-0 -z-10 max-md:hidden"></span>}{shape === 2 && <span class="low pointer-events-none absolute inset-0 -z-10"></span>}
+  {shape === 2 && <Edge side="top" fill="var(--color-ivory)" shape="torn" />}{shape === 2 && <Edge fill="var(--color-ivory)" shape="ridge" />}
+  <div class="txt">
+    <h3 id={`row-${a.slug}`} class="font-serif text-[clamp(2.5rem,5.4vw,5rem)] leading-none font-extrabold tracking-tight italic"><a href={`/activities/${a.slug}`}>{a.name}</a></h3>
+    <p class="t-lead mt-5 max-w-[42ch]">{a.summary}</p>
+    <dl class="mt-6 flex flex-wrap gap-x-9 gap-y-3 text-sm">
+      {[['Time', a.duration], ['Where', a.location], ['Price', a.pricePaise != null ? inr(a.pricePaise) : 'On request']].filter(([, v]) => v).map(([k, v]) => <div><dt class="opacity-75">{k}</dt><dd class="text-base font-extrabold">{v}</dd></div>)}
+    </dl>
+    <div class="mt-6 flex flex-wrap items-center gap-x-7 gap-y-2"><a href={`/activities/${a.slug}`} class:list={['btn', shape === 2 ? 'btn-primary' : 'btn-dark']}>See {a.name}<ArrowRight aria-hidden="true" class="arrow size-5" /></a><a href={`/book?activity=${a.slug}`} class="go">Request to book</a></div>
+  </div>
+</article>
+<style>
+  .row { position: relative; margin-bottom: clamp(4.5rem, 9vw, 9rem); }
+  .pic { position: relative; display: block; height: 74vw; max-height: 560px; margin-bottom: 1.75rem; border-radius: var(--radius-panel); }
+  .s2 { isolation: isolate; display: flex; min-height: 88svh; align-items: flex-end; overflow: clip; background: var(--color-teal-deep); }
+  .s2 .pic { position: absolute; inset: 0; z-index: -20; height: auto; max-height: none; margin: 0; border-radius: 0; }
+  .s2 .txt { width: 100%; max-width: 1320px; margin-inline: auto; padding: 6rem 1.25rem 6.5rem; }
+  .low { background: linear-gradient(0deg, rgb(4 30 32 / 0.95) 0%, rgb(4 30 32 / 0.8) 48%, transparent 76%); }
+  @media (min-width: 768px) { .low { background: linear-gradient(0deg, rgb(4 30 32 / 0.75), transparent 60%); } }
+  .s3 .pic { height: 88vw; border-radius: 0; } .s4 .pic { border-radius: 0; }
+  @media (min-width: 640px) { .s2 .txt { padding-inline: 2rem; } }
+  @media (min-width: 1024px) {
+    .pic { max-height: none; margin: 0; }
+    .s0, .s1, .s3 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 2rem; align-items: end; }
+    .s0 .pic { grid-column: 1 / 8; height: 36rem; margin-left: -3%; } .s0 .txt { grid-column: 8 / 13; padding: 0 0 2rem 1.5rem; }
+    .s1 .pic { grid-column: 8 / 13; grid-row: 1; height: 44rem; } .s1 .txt { grid-column: 1 / 8; grid-row: 1; align-self: center; }
+    .s2 { min-height: min(92svh, 860px); } .s2 .txt { padding: 9rem 3rem clamp(8rem, 14vw, 13rem); }
+    .s3 .pic { grid-column: 1 / 7; height: 38rem; } .s3 .txt { grid-column: 7 / 13; align-self: center; padding-left: 1.5rem; }
+    .s4 .pic { height: 40rem; margin-inline: 8% 0; } .s4 .txt { position: relative; width: 34rem; margin-top: -11rem; padding: 2.5rem 2.5rem 0 0; background: var(--color-ivory); border-top-right-radius: 40px; }
+  }
+</style>

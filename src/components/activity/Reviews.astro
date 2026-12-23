@@ -1,0 +1,15 @@
+---
+/** Only genuine reviews entered by staff. Renders nothing without any. */
+import type { ReviewView } from '@/server/catalog';
+interface Props { reviews: ReviewView[]; tone?: 'light' | 'dark' }
+const { reviews, tone = 'dark' } = Astro.props;
+---
+{reviews.length > 0 && <section class="wrap py-20" aria-labelledby="reviews-title">
+  <h2 id="reviews-title" class="t-section">What visitors wrote</h2>
+  <div class="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-[1.4fr_1fr]">
+    {reviews.slice(0, 5).map((r, i) => <figure class:list={[i === 0 && 'lg:row-span-4']}>
+      <blockquote class:list={['leading-relaxed', i === 0 ? 'font-serif text-[clamp(1.5rem,2.8vw,2.4rem)] leading-snug font-semibold italic' : 'text-lg']}>{r.text}</blockquote>
+      <figcaption class:list={['mt-4 text-sm', tone === 'light' ? 'text-white/80' : 'text-slate']}><strong>{r.name}</strong>, {r.rating} out of 5{r.date && `, ${r.date}`}{r.source && <>, {r.sourceUrl ? <a class="underline underline-offset-4" href={r.sourceUrl} target="_blank" rel="noopener">{r.source}</a> : r.source}</>}</figcaption>
+    </figure>)}
+  </div>
+</section>}

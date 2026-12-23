@@ -1,0 +1,65 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import Site from '@/layouts/Site.astro';
+import Photo from '@/components/ui/Photo.astro';
+import ActivityRow from '@/components/pages/ActivityRow.astro';
+import GroupCall from '@/components/pages/GroupCall.astro';
+import { CATEGORIES, CATEGORY_LABEL } from '@/lib/constants';
+import { brandTitle, breadcrumbSchema, itemListSchema } from '@/lib/schema';
+import { listActivities } from '@/server/catalog';
+const all = await listActivities();
+const types = CATEGORIES.filter((c) => all.some((a) => a.category === c));
+const type = types.find((t) => t === Astro.url.searchParams.get('type'));
+const shown = type ? all.filter((a) => a.category === type) : all;
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Activities' }];
+---
+<Site title={brandTitle('Adventure Activities in Rishikesh: rafting, bungee, camping')} description="Adventure activities in Rishikesh: river rafting, bungee jumping, giant swing, zipline and camping. Compare time, season and rules, then ask for a date and a price." overlay wa={{}}
+  schema={[breadcrumbSchema(crumbs, '/activities'), itemListSchema('Adventure activities in Rishikesh', all.map((a) => ({ name: a.name, path: `/activities/${a.slug}` })))]}>
+  <section class="stage on-dark relative isolate overflow-clip bg-teal-deep text-white" data-stage>
+    <div class="absolute inset-0 -z-10" aria-hidden="true">
+      {all.map((a, i) => a.hero && <div class="shot" data-shot={a.slug} data-on={i === 0 ? '' : undefined}><Photo src={a.hero.src} alt="" position={a.hero.position} eager={i === 0} /></div>)}
+      <div class="scrim-left absolute inset-0 max-md:hidden"></div><div class="veil absolute inset-0"></div>
+    </div>
+    <div class="wrap flex min-h-[100svh] flex-col justify-between gap-12 pt-32 pb-12 lg:pt-36">
+      <h1 class="font-serif text-[clamp(2.5rem,4.6vw,4.4rem)] leading-[1.02] font-extrabold tracking-tight italic">Adventure activities<br />in <span class="t-script inline-block -rotate-3 text-[1.12em]">Rishikesh</span></h1>
+      <ul class="names">{all.map((a, i) => <li><a href={`/activities/${a.slug}`} data-name={a.slug} data-on={i === 0 ? '' : undefined}><span class="n">{a.name}</span><span class="t">{a.tagline}</span></a></li>)}</ul>
+    </div>
+  </section>
+
+  <div id="list" class="wrap scroll-mt-20 pt-16 lg:pt-24">
+    <h2 class="t-section max-w-[16ch]">{type ? CATEGORY_LABEL[type] : 'What each one is really like'}</h2>
+    {types.length > 1 && <nav aria-label="Filter activities" class="mt-7 flex flex-wrap gap-2">
+      <a class="chip" href="/activities#list" aria-current={!type ? 'true' : undefined}>All</a>
+      {types.map((t) => <a class="chip" href={`/activities?type=${t}#list`} aria-current={type === t ? 'true' : undefined}>{CATEGORY_LABEL[t]}</a>)}
+    </nav>}
+  </div>
+  <div class="pt-12 pb-12 lg:pt-16">{shown.map((a, i) => <ActivityRow a={a} shape={i % 5} />)}</div>
+  <p class="wrap pb-24 text-lg">Want more than one? <a href="/packages" class="go ml-1">See the packages<ArrowRight aria-hidden="true" class="arrow size-5" /></a></p>
+  <GroupCall />
+</Site>
+<script>
+  import { onPage } from '@/lib/motion-page';
+  onPage((signal) => document.querySelectorAll<HTMLElement>('[data-stage]').forEach((el) => {
+    const names = [...el.querySelectorAll<HTMLElement>('[data-name]')], shots = [...el.querySelectorAll<HTMLElement>('[data-shot]')];
+    const show = (slug?: string) => { names.forEach((n) => n.toggleAttribute('data-on', n.dataset.name === slug)); shots.forEach((s) => s.toggleAttribute('data-on', s.dataset.shot === slug)); };
+    names.forEach((n) => { n.addEventListener('pointerenter', () => show(n.dataset.name), { signal }); n.addEventListener('focus', () => show(n.dataset.name), { signal }); });
+  }));
+</script>
+<style>
+  .shot { position: absolute; inset: 0; opacity: 0; clip-path: inset(0 0 0 24%); transition: opacity 0.6s, clip-path 0.9s var(--ease-out-soft); }
+  .shot[data-on] { opacity: 1; clip-path: inset(0); z-index: 1; }
+  .scrim-left, .veil { z-index: 2; }
+  .veil { background: linear-gradient(0deg, rgb(4 30 32 / 0.9), rgb(4 30 32 / 0.5) 60%, rgb(4 30 32 / 0.55)); }
+  @media (min-width: 768px) { .veil { background: linear-gradient(90deg, rgb(4 30 32 / 0.82), rgb(4 30 32 / 0.66) 42%, transparent 80%); } }
+  .names { width: fit-content; max-width: 100%; }
+  .names a { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.5rem; padding-block: 0.55rem; }
+  .n { font-family: var(--font-head); font-weight: 700; letter-spacing: -0.035em; font-size: clamp(2rem, 9.6vw, 3rem); line-height: 1.04; transition: transform 0.5s var(--ease-out-soft), opacity 0.3s; }
+  .t { font-weight: 600; color: rgb(255 255 255 / 0.88); }
+  @media (min-width: 1024px) and (hover: hover) {
+    .n { font-size: clamp(2.6rem, min(5.4vw, 9svh), 5.4rem); opacity: 0.8; }
+    .names a { padding-block: 0.3rem; }
+    .t { opacity: 0; transform: translateX(-12px); transition: opacity 0.3s, transform 0.5s var(--ease-out-soft); }
+    .names a[data-on] .n { opacity: 1; transform: translateX(0.18em); }
+    .names a[data-on] .t { opacity: 1; transform: translateX(0.8em); }
+  }
+</style>

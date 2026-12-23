@@ -1,0 +1,18 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import { inr } from '@/lib/format';
+import type { ActivityView, PackageView } from '@/server/catalog';
+interface Props { a: ActivityView; packages: PackageView[]; tone?: 'light' | 'dark'; class?: string }
+const { a, packages, tone = 'dark', class: cls = '' } = Astro.props;
+const line = tone === 'light' ? 'border-white/25' : 'border-ink/20', soft = tone === 'light' ? 'text-white/80' : 'text-slate';
+---
+<div class:list={[tone === 'light' && 'on-dark', cls]}>
+  <h2 class="text-base font-extrabold">Price</h2>
+  <p class="mt-1 font-head text-[clamp(1.9rem,3.4vw,2.75rem)] leading-tight font-bold tracking-tight">{a.pricePaise != null ? inr(a.pricePaise) : 'Price on request'}</p>
+  <p class:list={['mt-2 max-w-[40ch] leading-relaxed', soft]}>{a.priceNote || (a.pricePaise != null ? 'Ask us to confirm the price for your date.' : 'It depends on your date and group. We send you the price before you decide.')}</p>
+  <a href="#book" class="go mt-2">{a.pricePaise != null ? 'Ask for your date' : 'Ask for the price'}<ArrowRight aria-hidden="true" class="arrow size-5" /></a>
+  {packages.length > 0 && <div class:list={['mt-6 border-t pt-5', line]}>
+    <h3 class="font-extrabold">Also part of</h3>
+    <ul class="mt-1">{packages.map((p) => <li><a href={`/packages/${p.slug}`} class:list={['group flex min-h-14 items-center justify-between gap-4 border-b py-3', line]}><span><span class="font-bold underline-offset-4 group-hover:underline">{p.name}</span><span class:list={['block text-sm', soft]}>{p.duration}</span></span><ArrowRight aria-hidden="true" class="arrow size-5 shrink-0" /></a></li>)}</ul>
+  </div>}
+</div>

@@ -1,0 +1,24 @@
+---
+/**
+ * Where one section becomes the next. Put it as the last child of a `relative` section (side="bottom", fill = colour of the NEXT section),
+ * or as the first child (side="top", fill = colour of the PREVIOUS section; torn and bank only, since a ridge or trees must stand upright).
+ */
+import { EDGES, type EdgeShape } from '@/lib/edges';
+interface Props { side?: 'top' | 'bottom'; fill: string; shape: EdgeShape; flip?: boolean; class?: string }
+const { side = 'bottom', fill, shape, flip = false, class: cls = '' } = Astro.props;
+const layers = EDGES[shape];
+---
+<div aria-hidden="true" class:list={['edge', side, flip && 'flip', cls]} style={`--fill:${fill}`}>
+  {layers.map((l, i) => <svg viewBox="0 0 1440 160" preserveAspectRatio="xMidYMax slice" class:list={{ back: i < layers.length - 1 }} style={`--k:${layers.length - 1 - i}`}><path d={l.d} fill={fill} opacity={l.o} /></svg>)}
+</div>
+<style>
+  .edge { position: absolute; inset-inline: 0; bottom: -1px; z-index: 10; height: clamp(64px, 11.8vw, 320px); overflow: clip; pointer-events: none; }
+  .top { bottom: auto; top: -1px; transform: rotate(180deg); }
+  .flip { transform: scaleX(-1); } .top.flip { transform: scaleY(-1); }
+  svg { position: absolute; left: -3%; bottom: 0; width: 106%; height: 100%; }
+  /* The layers behind slide a little as the edge passes, like a skyline seen from a moving raft. */
+  @media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
+    .back { --timeline: view(); animation: edge-slide linear both; animation-timeline: var(--timeline); }
+    @keyframes edge-slide { from { transform: translate(calc(var(--k) * -1.2%), calc(var(--k) * 9%)); } to { transform: translate(calc(var(--k) * 1.2%), 0); } }
+  } }
+</style>

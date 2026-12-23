@@ -1,0 +1,19 @@
+---
+/** Line drawings for the trust section. They draw themselves when their item becomes active. */
+interface Props { n: number; class?: string }
+const { n, class: cls = '' } = Astro.props;
+const F = 'var(--color-flame)';
+---
+<svg viewBox="0 0 400 400" class:list={['art', cls]} fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  {n % 4 === 0 && <><path pathLength="1" d="M34 214 108 118l40 46 66-88 62 84 26-26 66 80" /><path pathLength="1" d="M186 114l24 16 16-10 22 14M88 144l20 12 16-12" /><path pathLength="1" d="M34 250c50-22 84 14 134 2s84-34 198-6M34 276c52-20 88 14 138 2s80-32 194-4" /><path pathLength="1" d="M60 366c70-6 76-40 150-46s96-10 156-26M110 372c60-8 66-34 124-38s88-8 132-18" /><path pathLength="1" stroke={F} stroke-width="5" d="M232 318s-46-46-46-82a46 46 0 0 1 92 0c0 36-46 82-46 82z" fill="var(--art-ground)" /><circle pathLength="1" stroke={F} stroke-width="5" cx="232" cy="236" r="16" /></>}
+  {n % 4 === 1 && <><path pathLength="1" d="M60 66h206a28 28 0 0 1 28 28v82a28 28 0 0 1-28 28H130l-44 38v-38H60a28 28 0 0 1-28-28V94a28 28 0 0 1 28-28z" /><path pathLength="1" d="M88 138c10 32 26 38 74 38s66-6 76-38c-20 12-42 16-76 16s-54-4-74-16zM136 152v-24M190 152v-24M124 126l-26 50M202 126l28 50" /><circle pathLength="1" cx="136" cy="112" r="11" /><circle pathLength="1" cx="190" cy="112" r="11" /><path pathLength="1" stroke={F} stroke-width="5" fill="var(--art-ground)" d="M170 224h170a26 26 0 0 1 26 26v72a26 26 0 0 1-26 26h-6v34l-40-34H170a26 26 0 0 1-26-26v-72a26 26 0 0 1 26-26z" /><path pathLength="1" stroke={F} stroke-width="5" d="M200 320l54-68 54 68zM254 252l-8-10M254 252l8-10M254 282l-20 38h40z" /></>}
+  {n % 4 === 2 && <><path pathLength="1" d="M92 44h190v292l-24-18-24 18-24-18-24 18-23-18-24 18-23-18-24 18z" /><path pathLength="1" d="M124 212h126M124 246h126M124 280h74" /><path pathLength="1" stroke={F} stroke-width="6" d="M156 88h64M156 112h64M156 88h22c34 0 34 48 0 48h-22l46 46" /><circle pathLength="1" cx="296" cy="282" r="62" fill="var(--art-ground)" /><path pathLength="1" stroke={F} stroke-width="5" d="M296 244v40l28 16" /></>}
+  {n % 4 === 3 && <><path pathLength="1" d="M136 40h120a26 26 0 0 1 26 26v268a26 26 0 0 1-26 26H136a26 26 0 0 1-26-26V66a26 26 0 0 1 26-26zM178 66h36M180 334h32" /><path pathLength="1" stroke={F} stroke-width="5" fill="var(--art-ground)" d="M60 128h148a24 24 0 0 1 24 24v44a24 24 0 0 1-24 24H112l-34 30v-30H60a24 24 0 0 1-24-24v-44a24 24 0 0 1 24-24z" /><path pathLength="1" stroke={F} stroke-width="5" d="M74 164h118M74 188h76" /><path pathLength="1" d="M308 150c20 28 20 72 0 100M332 126c34 44 34 104 0 148M356 104c46 58 46 134 0 192" /></>}
+</svg>
+<style>
+  .art { --art-ground: var(--color-stone); overflow: visible; }
+  @media (prefers-reduced-motion: no-preference) {
+    .art :global(*) { stroke-dasharray: 1; transition: stroke-dashoffset 1.3s var(--ease-out-soft), fill-opacity 0.5s; }
+    :global(.js [data-art]:not(.on)) .art :global(*) { stroke-dashoffset: 1; fill-opacity: 0; transition-duration: 0.01s; }
+  }
+</style>

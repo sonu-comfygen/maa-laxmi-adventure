@@ -1,0 +1,58 @@
+---
+import { Phone } from '@lucide/astro';
+import { z } from 'zod';
+import Site from '@/layouts/Site.astro';
+import Photo from '@/components/ui/Photo.astro';
+import WhatsApp from '@/components/ui/WhatsApp.astro';
+import EnquiryForm, { type EnquiryFormProps } from '@/components/site/EnquiryForm';
+import Title from '@/components/activity/Title.astro';
+import { formProps } from '@/components/site/form-props';
+import { ENQUIRY_KINDS, MAX_PARTICIPANTS, TIME_SLOTS } from '@/lib/constants';
+import { todayIST } from '@/lib/format';
+import { brandTitle, breadcrumbSchema } from '@/lib/schema';
+import { waLink } from '@/lib/whatsapp';
+import { listActivities, listPackages } from '@/server/catalog';
+import { getSetting } from '@/server/settings';
+import { img } from '../../scripts/data/images';
+const [b, activities, packages] = await Promise.all([getSetting('business'), listActivities(), listPackages()]);
+/** Anything invalid in the link is ignored, not shown as an error. */
+const q = Astro.url.searchParams;
+const pick = <T extends z.ZodType>(key: string, s: T): z.infer<T> | undefined => { const r = s.safeParse(q.get(key)); return r.success ? r.data : undefined; };
+const activity = activities.find((a) => a.slug === q.get('activity')), pack = packages.find((p) => p.slug === q.get('package'));
+const lastDay = `${Number(todayIST().slice(0, 4)) + 2}${todayIST().slice(4)}`;
+const kind = pick('kind', z.enum(ENQUIRY_KINDS));
+const initial: EnquiryFormProps['initial'] = {
+  kind: kind ?? (pack ? 'package' : activity || activities.length ? 'activity' : 'general'), activity: activity?.slug, package: pack?.slug,
+  date: pick('date', z.iso.date().refine((d) => d >= todayIST() && d <= lastDay)),
+  participants: pick('participants', z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().min(1).max(MAX_PARTICIPANTS))),
+  time: pick('time', z.enum(TIME_SLOTS)), name: pick('name', z.string().trim().min(1).max(100)), phone: pick('phone', z.string().trim().regex(/^[+\d][\d\s().-]{5,20}$/)),
+};
+const about = initial.kind === 'package' ? pack : initial.kind === 'group' ? undefined : activity;
+const photo = about?.hero ?? img(initial.kind === 'group' ? 'group' : 'campaign');
+const subject = initial.kind === 'package' && pack ? `the ${pack.name} package` : initial.kind === 'group' ? 'a group booking' : activity?.name;
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Book' }];
+---
+<Site title={brandTitle('Book adventure activities in Rishikesh')} description="Request river rafting, bungee jumping, giant swing, zipline or camping in Rishikesh. Choose a date and group size and we reply with availability and the price." overlay wa={{ subject, date: initial.date, participants: initial.participants }} bookHref="#form" schema={[breadcrumbSchema(crumbs, '/book')]}>
+  <div class="on-dark relative isolate bg-teal-deep text-white lg:grid lg:min-h-[100svh] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div class="relative isolate overflow-clip lg:sticky lg:top-0 lg:h-[100svh]">
+      <Photo src={photo.src} alt={photo.alt} position={photo.position} eager sizes="(min-width:1024px) 48vw, 100vw" class="absolute inset-0 -z-20" /><div class="veil absolute inset-0 -z-10"></div>
+      <div class="left flex h-full flex-col justify-end px-5 pt-32 pb-14 sm:px-8 lg:pb-12">
+        {about ? <Title name={about.name} class="!text-[clamp(2.9rem,6vw,5.8rem)]" /> : <h1 class="t-campaign !text-[clamp(2.9rem,6vw,5.8rem)]">Pick a day for your <span class="t-script inline-block -rotate-3">adventure</span></h1>}
+        <p class="t-lead mt-9 max-w-[36ch] text-white/90">Send a request. We reply with availability and the price, and your place is booked only after we confirm it with you.</p>
+        <p class="mt-5 flex flex-wrap gap-x-8 gap-y-1"><a href={`tel:${b.phone}`} class="inline-flex min-h-11 items-center gap-2.5 font-extrabold"><Phone aria-hidden="true" class="size-5" stroke-width={1.75} />{b.phoneLabel}</a><a href={waLink(b.whatsapp, { subject, date: initial.date, participants: initial.participants })} target="_blank" rel="noopener" class="inline-flex min-h-11 items-center gap-2.5 font-extrabold"><WhatsApp />WhatsApp</a></p>
+      </div>
+    </div>
+    <div id="form" class="panel relative scroll-mt-16 bg-ivory px-5 py-12 text-ink sm:px-10 lg:flex lg:items-center lg:px-16 lg:pt-16 max-lg:pb-24 lg:pb-40 [--ef-ground:var(--color-ivory)]">
+      <div class="mx-auto w-full max-w-2xl">
+        <h2 class="t-section mb-6">Plan your day</h2>
+        <noscript><p class="mb-6 font-bold">This form needs JavaScript. You can also call us or write to us on WhatsApp.</p></noscript>
+        <EnquiryForm client:load {...formProps(b, activities, packages)} initial={initial} />
+      </div>
+    </div>
+  </div>
+</Site>
+<style>
+  .veil { background: linear-gradient(0deg, rgb(4 30 32 / 0.94), rgb(4 30 32 / 0.55) 48%, rgb(4 30 32 / 0.2) 72%, rgb(4 30 32 / 0.6)); }
+  @media (max-width: 1023px) { .panel { margin-top: -1.75rem; border-radius: 34px 34px 0 0; } }
+  @media (min-width: 1024px) { .left { padding-left: max(3rem, calc((100vw - 1320px) / 2 + 3rem)); } .panel { margin-top: 6.25rem; border-top-left-radius: 46px; } }
+</style>

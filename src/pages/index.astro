@@ -1,0 +1,69 @@
+---
+import playfair from '@fontsource-variable/playfair-display/files/playfair-display-latin-wght-italic.woff2?url';
+import script from '@fontsource/kaushan-script/files/kaushan-script-latin-400-normal.woff2?url';
+import Site from '@/layouts/Site.astro';
+import Hero from '@/components/home/Hero.astro';
+import BookingPanel from '@/components/home/BookingPanel';
+import FactsStrip from '@/components/home/FactsStrip.astro';
+import Categories from '@/components/home/Categories.astro';
+import Activities from '@/components/home/Activities.astro';
+import Campaign from '@/components/home/Campaign.astro';
+import Packages from '@/components/home/Packages.astro';
+import Rishikesh from '@/components/home/Rishikesh.astro';
+import HowTo from '@/components/home/HowTo.astro';
+import Why from '@/components/home/Why.astro';
+import Gallery from '@/components/home/Gallery.astro';
+import Reviews from '@/components/home/Reviews.astro';
+import HomeFaqs from '@/components/home/HomeFaqs.astro';
+import FinalCta from '@/components/home/FinalCta.astro';
+import { listActivities, listGallery, listPackages, listReviews } from '@/server/catalog';
+import { getSetting } from '@/server/settings';
+import { businessSchema, faqSchema, itemListSchema, websiteSchema } from '@/lib/schema';
+import { todayIST } from '@/lib/format';
+import { bySrc } from '../../scripts/data/images';
+
+const [activities, packages, gallery, reviews, business, home, faqs] = await Promise.all([listActivities(), listPackages(), listGallery(), listReviews(), getSetting('business'), getSetting('home'), getSetting('faqs')]);
+const on = home.sections;
+const picks = activities.slice(1);
+const thumbs = picks.length > 3 ? [picks[0]!, picks[2]!, picks[3]!] : picks;
+const choices = activities.map((a) => ({ slug: a.slug, name: a.name, tagline: a.tagline, photo: a.hero?.src.replace(/\.webp$/, '-640.webp'), position: a.hero?.position }));
+/** Every section edge is painted in the colour of the section that follows, so switching one off in the admin leaves no stray stripe. */
+const show = {
+  facts: true, categories: on.categories, activities: on.activities && activities.length > 0, campaign: on.campaign, packages: on.packages && packages.length > 0, rishikesh: on.rishikesh, how: on.how,
+  why: on.why && home.why.length > 0, gallery: on.gallery && gallery.length > 0, reviews: on.reviews && (reviews.length > 0 || (business.googleRating.value > 0 && !!business.mapsUrl)), faqs: on.faqs && faqs.length > 0,
+};
+type Key = keyof typeof show;
+const GROUND: Record<Key, string> = { facts: 'var(--color-stone)', categories: 'var(--color-teal)', activities: 'var(--color-ivory)', campaign: 'var(--color-ivory)', packages: 'var(--color-ivory)', rishikesh: '#fff', how: 'var(--color-teal-deep)', why: 'var(--color-ivory)', gallery: 'var(--color-stone)', reviews: 'var(--color-flame)', faqs: '#fff' };
+const shown = (Object.keys(show) as Key[]).filter((k) => show[k]);
+const after = (k: Key): string => { const n = shown[shown.indexOf(k) + 1]; return n ? GROUND[n] : 'var(--color-teal-deep)'; };
+/** Sections with an edge already end in the colour of the photo call; the others show their own ground above it. */
+const lastGround = ['activities', 'faqs'].includes(shown.at(-1)!) ? GROUND[shown.at(-1)!] : 'var(--color-teal-deep)';
+const schema = [businessSchema(business), websiteSchema(), ...(on.activities && activities.length ? [itemListSchema('Adventure activities in Rishikesh', activities.map((a) => ({ name: a.name, path: `/activities/${a.slug}` })))] : []), ...(on.faqs && faqs.length ? [faqSchema(faqs)] : [])];
+---
+<Site title="Maa Laxmi Adventure | Rafting, bungee and camping in Rishikesh" overlay schema={schema}>
+  <Fragment slot="head">
+    <link rel="preload" href={playfair} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={script} as="font" type="font/woff2" crossorigin />
+  </Fragment>
+  <Hero content={home.hero} thumbs={thumbs} place={[business.locality, business.region]} position={bySrc(home.hero.image)?.position} positionMobile={bySrc(home.hero.imageMobile)?.position} />
+  <section id="booking" class="booking" aria-label="Plan your adventure">
+    <div class="wrap"><BookingPanel client:load activities={choices} whatsapp={business.whatsapp} phone={business.phone} phoneLabel={business.phoneLabel} today={todayIST()} /></div>
+  </section>
+  <FactsStrip activities={activities} business={business} next={after('facts')} />
+  {show.categories && <Categories activities={activities} next={after('categories')} />}
+  {show.activities && <Activities activities={activities} />}
+  {show.campaign && <Campaign content={home.campaign} next={after('campaign')} />}
+  {show.packages && <Packages packages={packages} next={after('packages')} />}
+  {show.rishikesh && <Rishikesh content={home.rishikesh} business={business} next={after('rishikesh')} />}
+  {show.how && <HowTo next={after('how')} />}
+  {show.why && <Why items={home.why} next={after('why')} />}
+  {show.gallery && <Gallery items={gallery} next={after('gallery')} />}
+  {show.reviews && <Reviews reviews={reviews} business={business} next={after('reviews')} />}
+  {show.faqs && <HomeFaqs faqs={faqs} />}
+  <FinalCta content={home.cta} business={business} prev={lastGround} />
+</Site>
+
+<style>
+  .booking { position: relative; z-index: 20; margin-top: -84px; background: linear-gradient(transparent 84px, var(--color-stone) 84px); scroll-margin-top: 90px; }
+  @media (min-width: 768px) { .booking { margin-top: -204px; background: linear-gradient(transparent 204px, var(--color-stone) 204px); scroll-margin-top: 110px; } }
+</style>

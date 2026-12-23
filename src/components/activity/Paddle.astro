@@ -1,0 +1,44 @@
+---
+/** Campaign "paddle": one boat, one photo, lots of calm. */
+import Photo from '@/components/ui/Photo.astro';
+import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
+import Faq from '@/components/site/Faq.astro';
+import Title from './Title.astro';
+import Shot from './Shot.astro';
+import HeroActions from './HeroActions.astro';
+import Price from './Price.astro';
+import Requirements from './Requirements.astro';
+import Reviews from './Reviews.astro';
+import Related from './Related.astro';
+import Enquire from './Enquire.astro';
+import Video from './Video.astro';
+import { allFacts, paragraphs, type CampaignProps } from './parts';
+type Props = CampaignProps;
+const { a, packages, reviews, related, business, form } = Astro.props;
+const facts = allFacts(a);
+---
+<section class="on-dark relative isolate overflow-clip bg-teal text-white">
+  <div class="wrap grid items-end gap-x-10 gap-y-10 pt-28 pb-16 lg:min-h-[100svh] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:pb-20">
+    <div class="max-lg:order-2">
+      <Breadcrumbs crumbs={[{ label: 'Activities', href: '/activities' }, { label: a.name }]} tone="light" />
+      <Title name={a.name} class="mt-1 !text-[clamp(3.2rem,6.4vw,6.4rem)]" />
+      <p class="t-lead mt-10 max-w-[34ch] text-white/90"><strong class="block text-white">{a.tagline}</strong>{a.summary}</p>
+      <HeroActions name={a.name} whatsapp={business.whatsapp} class="mt-7" />
+    </div>
+    {a.hero && <div class="mask-lake relative -mr-5 aspect-[5/4] overflow-clip max-lg:-ml-5 lg:absolute lg:top-0 lg:right-0 lg:mr-0 lg:h-[88%] lg:w-[54%]"><Photo src={a.hero.src} alt={a.hero.alt} position={a.hero.position} eager sizes="(min-width:1024px) 54vw, 100vw" /></div>}
+  </div>
+  <svg class="stroke absolute bottom-6 left-0 w-full" viewBox="0 0 1440 60" fill="none" aria-hidden="true"><path d="M0 40C90 6 150 6 240 40S390 74 480 40 630 6 720 40 870 74 960 40 1110 6 1200 40 1350 74 1440 40" stroke="#fff" stroke-opacity=".3" stroke-width="2" stroke-dasharray="26 18" stroke-linecap="round" /></svg>
+</section>
+<section class="wrap grid gap-x-20 gap-y-12 py-20 lg:grid-cols-[1.4fr_1fr] lg:py-28">
+  <div>{paragraphs(a.description).map((p, i) => <p class={i === 0 ? 'font-serif text-[clamp(1.5rem,2.9vw,2.5rem)] leading-snug font-semibold italic' : 't-lead mt-6 max-w-[54ch] text-slate'}>{p}</p>)}
+    {a.highlights.length > 0 && <ul class="mt-10">{a.highlights.map((h) => <li class="border-t border-ink/20 py-4 text-lg font-bold">{h}</li>)}</ul>}
+  </div>
+  <div><Price a={a} packages={packages} />{facts.length > 0 && <dl class="mt-10">{facts.map((f) => <div class="flex justify-between gap-6 border-t border-ink/20 py-3.5"><dt class="text-slate">{f.label}</dt><dd class="text-right font-extrabold">{f.value}</dd></div>)}</dl>}</div>
+</section>
+{a.images.length > 0 && <div class="wrap grid gap-6 pb-20 sm:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))]">{a.images.map((m) => <div class="aspect-[16/9] overflow-clip rounded-[var(--radius-panel)]"><Shot img={m} sizes="92vw" class="drift" /></div>)}</div>}
+<Video url={a.videoUrl} name={a.name} poster={a.hero} class="pb-20" />
+<Requirements title="Before you paddle" items={a.requirements} class="wrap pb-24" />
+<Enquire title="Ask for a boat and a date" subject={a.name} form={form} initial={{ kind: 'activity', activity: a.slug, participants: 1 }} ground="bg-stone [--color-ember:#a92d0b] text-ink" />
+<Reviews reviews={reviews} />
+{a.faqs.length > 0 && <section class="wrap grid gap-x-20 gap-y-8 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]"><h2 class="t-section">Questions</h2><Faq faqs={a.faqs} /></section>}
+<Related items={related} title="More on and off the water" />

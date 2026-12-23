@@ -1,0 +1,23 @@
+---
+/** Closing band: plan for a group. */
+import { ArrowRight } from '@lucide/astro';
+import Photo from '@/components/ui/Photo.astro';
+import Edge from '@/components/ui/Edge.astro';
+import WhatsApp from '@/components/ui/WhatsApp.astro';
+import { waLink } from '@/lib/whatsapp';
+import { getSetting } from '@/server/settings';
+import { img } from '../../../scripts/data/images';
+interface Props { title?: string; script?: string; text?: string; photo?: string; from?: string; cta?: string; href?: string; subject?: string }
+const { title = 'Coming as a', script = 'group?', text = 'Tell us the head count and the date. We put the activities in an order that works and send you one price.', photo = 'group', from = 'var(--color-ivory)', cta = 'Plan a group day', href = '/book?kind=group', subject } = Astro.props;
+const b = await getSetting('business');
+const p = img(photo);
+---
+<section class="on-dark relative isolate overflow-clip bg-ink text-white">
+  <Photo src={p.src} alt="" position={p.position} class="drift absolute inset-0 -z-20" /><div class="scrim-left absolute inset-0 -z-10"></div><div class="absolute inset-0 -z-10 bg-teal-deep/25"></div><div class="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-teal-deep/90 to-transparent"></div>
+  <Edge side="top" fill={from} shape="torn" />
+  <div class="wrap pt-[clamp(8rem,17vw,15rem)] pb-[clamp(7rem,14vw,13rem)]">
+    <h2 class="t-campaign max-w-[11ch] !text-[clamp(2.6rem,6.4vw,5.8rem)]">{title} <span class="t-script inline-block -rotate-3">{script}</span></h2>
+    <p class="t-lead mt-6 max-w-[40ch] text-white/90">{text}</p>
+    <div class="mt-8 flex flex-wrap gap-3"><a href={href} class="btn btn-primary">{cta}<ArrowRight aria-hidden="true" class="arrow size-5" /></a><a href={waLink(b.whatsapp, { subject: subject ?? (href.includes('group') ? 'a group booking' : undefined) })} target="_blank" rel="noopener" class="btn btn-glass"><WhatsApp />Ask on WhatsApp</a></div>
+  </div>
+</section>

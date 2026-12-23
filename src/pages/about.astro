@@ -1,0 +1,53 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import Site from '@/layouts/Site.astro';
+import Edge from '@/components/ui/Edge.astro';
+import MapCard from '@/components/site/MapCard.astro';
+import PageHero from '@/components/site/PageHero.astro';
+import { brandTitle, breadcrumbSchema, businessSchema } from '@/lib/schema';
+import { listActivities } from '@/server/catalog';
+import { getSetting } from '@/server/settings';
+import { img } from '../../scripts/data/images';
+const [b, home, activities] = await Promise.all([getSetting('business'), getSetting('home'), listActivities()]);
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'About' }];
+const steps = [
+  ['You ask', 'Send a form, a WhatsApp message or call. Tell us the date, the number of people and anything about health or age that matters.'],
+  ['We check', 'We look at availability, the site rules and, for rafting, the river that week.'],
+  ['You get the price', 'You see the price, the timing and what is included. Nothing is booked yet.'],
+  ['You decide', 'If it suits you, we confirm your place. If not, tell us what to change.'],
+];
+const bridge = img('rishikesh-bridge');
+---
+<Site title={brandTitle('About us: adventure sports desk in Rishikesh')} description={`${b.name} arranges adventure sports in Rishikesh from a desk on NH 7 at Ganga Vatika. Read how we work, where we are and how a request becomes a booking.`} image={bridge.src} overlay schema={[businessSchema(b), breadcrumbSchema(crumbs, '/about')]}>
+  <PageHero title="The desk by the river" script="road" text={b.intro} image={bridge} crumbs={crumbs} edge="bank" />
+  <section class="wrap grid gap-x-20 gap-y-12 pt-14 pb-16 lg:grid-cols-[1.25fr_1fr] lg:pt-20 lg:pb-20">
+    <p class="font-serif text-[clamp(1.6rem,3.4vw,3rem)] leading-[1.22] font-semibold italic" data-reveal="up">Rishikesh has a river, a gorge and more to try than one weekend can hold. We try to be the simple part: one place to ask, a clear answer, and a plan that fits your group.</p>
+    <ul class="self-end border-t border-ink/20">{home.why.map((w) => <li class="border-b border-ink/20 py-5"><h2 class="text-lg font-extrabold">{w.title}</h2><p class="mt-1 text-slate">{w.text}</p></li>)}</ul>
+  </section>
+  <div class="relative h-[clamp(64px,11.2vw,200px)]"><Edge fill="var(--color-teal)" shape="pines" /></div>
+  <section class="on-dark relative bg-teal pt-10 pb-36 text-white lg:pt-16 lg:pb-64" aria-labelledby="how">
+    <div class="wrap"><h2 id="how" class="t-section max-w-[14ch]">How a question becomes a day out</h2>
+      <ol class="steps mt-12">{steps.map(([t, x], i) => <li style={`--n:${i}`}><h3 class="font-serif text-[clamp(1.9rem,3vw,2.7rem)] leading-tight font-bold italic">{t}</h3><p class="mt-3 max-w-[34ch] leading-relaxed text-white/85">{x}</p></li>)}</ol>
+    </div>
+    <Edge fill="var(--color-stone)" shape="torn" />
+  </section>
+  <section class="relative bg-stone [--color-ember:#a92d0b] pt-12 pb-32 lg:pb-60" aria-labelledby="where">
+    <Edge fill="var(--color-ivory)" shape="bank" flip />
+    <div class="wrap grid items-stretch gap-10 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+      <div class="self-center"><h2 id="where" class="t-section">Where to find us</h2><address class="t-lead mt-5 not-italic">{b.address}</address><p class="mt-2 font-extrabold">{b.hours}</p>
+        {b.googleRating.value > 0 && <p class="mt-5 text-slate">Rated {b.googleRating.value} on Google{b.googleRating.asOf && ` (${b.googleRating.asOf})`}. {b.mapsUrl && <a class="font-bold text-ember underline underline-offset-4" href={b.mapsUrl} target="_blank" rel="noopener">See the listing</a>}</p>}
+        <a href="/contact" class="go mt-4">Contact and directions<ArrowRight aria-hidden="true" class="arrow size-5" /></a></div>
+      <MapCard business={b} class="rounded-[var(--radius-panel)]" />
+    </div>
+  </section>
+  <section class="wrap pt-14 pb-40 lg:pb-56" aria-labelledby="what">
+    <h2 id="what" class="t-section">What we arrange</h2>
+    <ul class="mt-8 flex flex-wrap gap-x-10 gap-y-2">{activities.map((a) => <li><a href={`/activities/${a.slug}`} class="font-serif text-[clamp(2rem,5vw,4.2rem)] leading-tight font-bold italic underline decoration-transparent decoration-2 underline-offset-8 transition-colors hover:decoration-flame">{a.name}</a></li>)}</ul>
+    <p class="mt-10 max-w-[56ch] text-slate">The photos on this site are licensed pictures that show the activities and the area. They do not show our staff or our guests. <a class="font-bold text-ember underline underline-offset-4" href="/photo-credits">Photo credits</a></p>
+  </section>
+</Site>
+<style>
+  .steps { display: grid; gap: 2.25rem; }
+  .steps li { padding-left: 1.5rem; border-left: 3px solid var(--color-flame); }
+  @media (min-width: 1024px) { .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.5rem; } .steps li { margin-top: calc(var(--n) * 3rem); } }
+</style>

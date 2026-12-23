@@ -1,0 +1,8 @@
+---
+/** A gallery photo that fills its frame and opens in the lightbox. */
+import Photo from '@/components/ui/Photo.astro';
+import type { Img } from '@/server/catalog';
+interface Props { img: Img; sizes?: string; class?: string }
+const { img, sizes, class: cls } = Astro.props;
+---
+<a data-lb href={img.src} data-caption={img.alt} data-credit={img.credit} data-credit-url={img.creditUrl} aria-label={`Open photo: ${img.alt}`} class="block h-full w-full focus-visible:-outline-offset-4"><Photo src={img.src} alt={img.alt} position={img.position} sizes={sizes} class={cls} /></a>

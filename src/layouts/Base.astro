@@ -1,0 +1,64 @@
+---
+import '@/styles/global.css';
+import manrope from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
+import { ClientRouter } from 'astro:transitions';
+import Shapes from '@/components/ui/Shapes.astro';
+import { getSetting } from '@/server/settings';
+import { env } from '@/server/env';
+
+interface Props {
+  /** Full title, brand included. */
+  title: string;
+  description?: string;
+  image?: string;
+  noindex?: boolean;
+  /** JSON-LD objects from lib/schema.ts. Only describe what is visible on the page. */
+  schema?: object[];
+}
+const { image = '/images/og.jpg', noindex = false, schema = [] } = Astro.props;
+const seo = await getSetting('seo');
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const override = seo.pages[path];
+const title = override?.title || Astro.props.title;
+const description = override?.description || Astro.props.description || seo.defaultDescription;
+const canonical = new URL(path, env.siteUrl).href;
+const ld = schema.length ? JSON.stringify(schema.map((s) => ({ '@context': 'https://schema.org', ...s }))).replace(/</g, '\\u003c') : '';
+---
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    {/* Fixes the cascade order first. Client-side navigation can reorder stylesheets, which would put base above components. */}
+    <style is:inline data-astro-transition-persist="layers">@layer properties, theme, base, components, utilities;</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Maa Laxmi Adventure" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(image, env.siteUrl).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#073b3b" />
+    <link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script is:inline>document.documentElement.classList.add('js');document.addEventListener('astro:after-swap',()=>document.documentElement.classList.add('js'));</script>
+    {ld && <script is:inline type="application/ld+json" set:html={ld} />}
+    <ClientRouter fallback="none" />
+    <slot name="head" />
+  </head>
+  <body>
+    <Shapes />
+    <slot />
+    <script>
+      import { initReveal } from '@/lib/motion-init';
+      document.addEventListener('astro:page-load', () => initReveal());
+    </script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { can } from '@/server/auth';
+import Reviews from '@/components/admin/content/Reviews';
+import { activityOptions } from '@/server/admin/content';
+const allowed = can(Astro.locals.user, 'content.write');
+if (!allowed) Astro.response.status = 403;
+const activities = allowed ? await activityOptions() : null;
+---
+<Admin title="Reviews" permission="content.write">{activities && <Reviews client:load activities={activities} />}</Admin>

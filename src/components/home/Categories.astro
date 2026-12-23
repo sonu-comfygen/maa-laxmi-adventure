@@ -1,0 +1,99 @@
+---
+/** Four ways in, set as very large words. The photo belongs to the word under the pointer or focus. */
+import { ArrowRight } from '@lucide/astro';
+import Photo from '@/components/ui/Photo.astro';
+import Edge from '@/components/ui/Edge.astro';
+import type { Category } from '@/lib/constants';
+import { img } from '../../../scripts/data/images';
+import type { ActivityView, Img } from '@/server/catalog';
+interface Props { activities: ActivityView[]; next: string }
+const { activities, next } = Astro.props;
+const WORD: Partial<Record<Category, string>> = { water: 'Water', air: 'Air', mountain: 'Mountain', camping: 'Camping' };
+const ICON: Record<string, string[]> = {
+  water: ['M3 22c7-9 14-9 20 0s13 9 20 0 13-9 18-2', 'M3 36c7-9 14-9 20 0s13 9 20 0 13-9 18-2', 'M3 50c7-9 14-9 20 0s13 9 20 0 13-9 18-2'],
+  air: ['M3 9 61 20', 'M34 15v13', 'M34 28c-7 5-9 10-8 17l12 1c2-7 1-13-4-18Z', 'M26 45l-9 11M37 46l3 13M42 7.500l7 9'],
+  mountain: ['M3 54 24 14l11 20 7-10 19 30Z', 'M17 27l7 6 6-8', 'M37 32l5 4 5-4'],
+  camping: ['M32 10 6 54h52Z', 'M32 26 21 54M32 26l11 28', 'M28 5l8 11M36 5l-8 11', 'M52 10a6 6 0 1 0 7 8 6 6 0 0 1-7-8Z'],
+  group: ['M32 14a7 7 0 1 1 0 14 7 7 0 0 1 0-14Z', 'M18 54c0-12 5-19 14-19s14 7 14 19', 'M13 22a5.500 5.500 0 1 1 0 11M4 52c0-7 2-12 8-13', 'M51 22a5.500 5.500 0 1 0 0 11M60 52c0-7-2-12-8-13'],
+};
+const cats = (Object.keys(WORD) as Category[]).flatMap((c) => {
+  const list = activities.filter((a) => a.category === c), lead = list[0];
+  return lead ? [{ key: c as string, word: WORD[c]!, note: list.length === 1 && lead.name === WORD[c] ? lead.tagline : list.map((a) => a.name).join(', '), photo: (list.at(-1)?.hero ?? lead.hero) as Img | null, href: list.length === 1 ? `/activities/${lead.slug}` : `/activities?type=${c}` }] : [];
+});
+const rows = [...cats, { key: 'group', word: 'Groups', note: 'Friends, colleges and companies', photo: img('group') as Img | null, href: '/book?kind=group' }];
+---
+<section class="cat on-dark" aria-labelledby="cat-title" data-cat>
+  <div class="wrap grid2">
+    <h2 id="cat-title" data-reveal="up">Water, air or a<br />quiet night out?</h2>
+    <ul class="no-bar" tabindex="-1">
+      {rows.map((r, i) => (
+        <li><a href={r.href} class:list={['row', i === 0 && 'on']} data-row={i}>
+          <span class="card">{r.photo && <Photo src={r.photo.src} alt="" position={r.photo.position} sizes="(max-width: 1023px) 70vw, 1px" />}</span>
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICON[r.key]?.map((d, k) => <path d={d} pathLength="1" style={`--k:${k}`} />)}</svg>
+          <span class="word">{r.word}</span>
+          <span class="note">{r.note}</span>
+          <ArrowRight class="arr" size={34} stroke-width={1.75} aria-hidden="true" />
+        </a></li>
+      ))}
+    </ul>
+    <div class="stage" aria-hidden="true" data-cat-stage>
+      {rows.map((r, i) => r.photo && <div class:list={['ph', i === 0 && 'on']} data-cat-photo={i}><Photo src={r.photo.src} alt="" position={r.photo.position} sizes="(min-width: 1024px) 34vw, 1px" /></div>)}
+      {rows.map((r, i) => <p class:list={['cap', i === 0 && 'on']} data-cat-photo={i}>{r.note}</p>)}
+    </div>
+  </div>
+  <Edge shape="torn" fill={next} />
+</section>
+
+<style>
+  .cat { position: relative; overflow: clip; background: var(--color-teal); color: #fff; padding-block: clamp(2rem, 4vw, 3.5rem) clamp(7rem, 14vw, 13rem); }
+  h2 { font-family: var(--font-head); font-weight: 700; font-size: clamp(1.9rem, 2.7vw, 2.5rem); line-height: 1.08; letter-spacing: -.03em; }
+  .stage { display: none; } .cap { margin: 0; }
+  ul { display: flex; gap: 14px; margin: 26px -20px 0; padding: 0 20px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; }
+  li { flex: none; width: min(66vw, 280px); scroll-snap-align: start; }
+  .row { position: relative; display: block; height: 340px; border-radius: 26px; overflow: clip; }
+  .card { position: absolute; inset: 0; } .card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(4 24 30 / .9), rgb(4 24 30 / .2) 60%, rgb(4 24 30 / .35)); }
+  .row > svg { position: absolute; left: 18px; top: 18px; width: 46px; height: 46px; } .row > :global(svg.arr) { position: absolute; left: auto; right: 18px; top: 24px; width: 28px; height: 28px; }
+  .word { position: absolute; left: 18px; bottom: 66px; font-family: var(--font-head); font-weight: 700; font-size: 2.7rem; line-height: 1; letter-spacing: -.05em; }
+  .note { position: absolute; left: 20px; right: 18px; bottom: 18px; height: 40px; font-size: .9rem; line-height: 1.4; font-weight: 600; }
+  @media (min-width: 640px) { ul { margin-inline: -32px; padding-inline: 32px; scroll-padding-inline: 32px; } }
+
+  @media (min-width: 1024px) {
+    .grid2 { position: relative; }
+    h2 { position: absolute; right: 48px; top: 6px; width: 31%; }
+    ul { display: block; margin: 0; padding: 0; overflow: visible; }
+    li { width: 100%; }
+    .row { display: grid; grid-template-columns: 74px auto 1fr; align-items: center; gap: 0 22px; height: auto; border-radius: 0; overflow: visible; padding-block: clamp(6px, .9vw, 14px); border-bottom: 1px solid rgb(255 255 255 / .16); color: rgb(255 255 255 / .6); transition: color .35s; }
+    li:last-child .row { border-bottom: 0; }
+    .card { display: none; }
+    .row > svg { position: static; width: 58px; height: 58px; } .row > :global(svg.arr) { display: none; }
+    .word { position: static; font-size: clamp(5rem, 9.2vw, 8.6rem); line-height: .98; padding-bottom: .06em; transition: transform .6s var(--ease-out-soft); }
+    .note { position: absolute; width: 1px; height: 1px; overflow: clip; clip-path: inset(50%); }
+    .cap { position: absolute; top: calc(100% + 14px); left: 12%; right: 0; font-size: 1.02rem; font-weight: 700; line-height: 1.45; opacity: 0; transform: translateY(12px); transition: opacity .3s, transform .5s var(--ease-out-soft); } .cap.on { opacity: 1; transform: none; transition-delay: .12s; }
+    .row.on { color: #fff; } .row.on > svg { color: var(--color-flame); } .row.on .word { transform: translateX(14px); }
+    .stage { display: block; position: absolute; right: 48px; top: 108px; width: 31%; aspect-ratio: .92; pointer-events: none; translate: calc(var(--mx, 0) * 34px) calc(var(--my, 0) * 40px); rotate: calc(var(--mx, 0) * 2.500deg); }
+    .ph { position: absolute; inset: 0; clip-path: url(#mask-ridge); opacity: 0; transform: scale(.86) rotate(-5deg); transition: opacity .4s, transform .8s var(--ease-out-soft); }
+    .ph :global(img) { transform: scale(1.25); transition: transform 1.2s var(--ease-out-soft); }
+    .ph.on { opacity: 1; transform: none; } .ph.on :global(img) { transform: scale(1.04); }
+  }
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .row > svg path { stroke-dasharray: 1; } .row.on > svg path { animation: cat-draw .9s ease-out both; animation-delay: calc(var(--k) * 110ms); }
+    @keyframes cat-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  }
+</style>
+
+<script>
+  import { onPage, calm } from '@/lib/motion-page';
+  onPage((signal) => {
+    const root = document.querySelector<HTMLElement>('[data-cat]'), stage = root?.querySelector<HTMLElement>('[data-cat-stage]');
+    if (!root || !stage) return;
+    const o = { signal, passive: true };
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-row]')], photos = [...root.querySelectorAll<HTMLElement>('[data-cat-photo]')];
+    const show = (i: string | undefined) => { rows.forEach((r) => r.classList.toggle('on', r.dataset.row === i)); photos.forEach((p) => p.classList.toggle('on', p.dataset.catPhoto === i)); };
+    rows.forEach((r) => { r.addEventListener('pointerenter', () => show(r.dataset.row), o); r.addEventListener('focus', () => show(r.dataset.row), o); });
+    if (calm() || !matchMedia('(hover: hover) and (min-width: 1024px)').matches) return;
+    let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
+    const step = () => { x += (tx - x) * 0.09; y += (ty - y) * 0.09; stage.style.setProperty('--mx', x.toFixed(3)); stage.style.setProperty('--my', y.toFixed(3)); raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.004 ? requestAnimationFrame(step) : 0; };
+    root.addEventListener('pointermove', (e) => { const b = root.getBoundingClientRect(); tx = ((e.clientX - b.left) / b.width) * 2 - 1; ty = ((e.clientY - b.top) / b.height) * 2 - 1; if (!raf) raf = requestAnimationFrame(step); }, o);
+    signal.addEventListener('abort', () => cancelAnimationFrame(raf));
+  });
+</script>

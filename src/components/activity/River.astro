@@ -1,0 +1,157 @@
+---
+/** Campaign "river": wide water, moving wave edges, and the stretches drawn as one river to scale. */
+import Photo from '@/components/ui/Photo.astro';
+import Edge from '@/components/ui/Edge.astro';
+import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
+import Faq from '@/components/site/Faq.astro';
+import { inr } from '@/lib/format';
+import Title from './Title.astro';
+import Shot from './Shot.astro';
+import HeroActions from './HeroActions.astro';
+import Price from './Price.astro';
+import Requirements from './Requirements.astro';
+import Reviews from './Reviews.astro';
+import Related from './Related.astro';
+import Enquire from './Enquire.astro';
+import Video from './Video.astro';
+import { allFacts, km, paragraphs, type CampaignProps } from './parts';
+type Props = CampaignProps;
+const { a, packages, reviews, related, business, form } = Astro.props;
+const [lead, ...rest] = paragraphs(a.description);
+const [p1, p2, p3, ...more] = a.images;
+
+/** The river runs left to right and ends in Rishikesh. x is to scale, y follows a sine, so every point on it is known here. */
+const runs = a.options.map((o) => ({ ...o, km: km(o.meta) })).sort((x, y) => (y.km ?? 0) - (x.km ?? 0));
+const scaled = runs.length > 1 && runs.every((r) => r.km != null);
+const max = Math.max(1, ...runs.map((r) => r.km ?? 0));
+const X = (k: number) => 40 + (1 - k / max) * 1120;
+const Y = (x: number) => 90 + Math.sin(x / 92) * 34 + Math.sin(x / 41) * 9;
+const path = `M${Array.from({ length: 113 }, (_, i) => { const x = 40 + i * 10; return `${x} ${Y(x).toFixed(1)}`; }).join('L')}`;
+const first = Math.max(0, runs.findIndex((r) => r.name.startsWith('Shivpuri')));
+const wave = 'M0 60C120 20 240 20 360 60S600 100 720 60 960 20 1080 60 1320 100 1440 60 1680 20 1800 60 2040 100 2160 60 2400 20 2520 60 2760 100 2880 60V140H0Z';
+---
+<section class="hero on-dark relative isolate flex min-h-[100svh] flex-col justify-end overflow-clip bg-teal-deep text-white">
+  {a.hero && <Photo src={a.hero.src} alt={a.hero.alt} position={a.hero.position} eager class="sink absolute inset-0 -z-20" />}
+  <div class="scrim-left absolute inset-0 -z-10 max-md:hidden"></div><div class="shade absolute inset-0 -z-10"></div>
+  <div class="absolute inset-x-0 top-0 -z-10 h-44 bg-linear-to-b from-teal-deep/75 to-transparent"></div>
+  <div class="wrap pt-32 pb-[clamp(7rem,15vw,13rem)]">
+    <Breadcrumbs crumbs={[{ label: 'Activities', href: '/activities' }, { label: a.name }]} tone="light" />
+    <Title name={a.name} class="mt-1 !text-[clamp(3.4rem,11vw,9.5rem)] !leading-[0.9]" />
+    <p class="t-lead mt-10 max-w-[34ch] font-semibold sm:!text-xl">{a.tagline}. {a.summary}</p>
+    <HeroActions name={a.name} whatsapp={business.whatsapp} class="mt-7" />
+  </div>
+  <div class="flow absolute inset-x-0 -bottom-px z-10" aria-hidden="true">
+    <svg class="w1" viewBox="0 0 2880 140" preserveAspectRatio="none"><path d={wave} fill="#fff" fill-opacity=".28" /></svg>
+    <svg class="w2" viewBox="0 0 2880 140" preserveAspectRatio="none"><path d={wave} fill="var(--color-ivory)" /></svg>
+  </div>
+</section>
+
+<section class="wrap grid gap-x-20 gap-y-12 pt-12 pb-24 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:pt-20">
+  <div>
+    <p class="font-serif text-[clamp(1.6rem,3.3vw,2.9rem)] leading-[1.22] font-semibold italic" data-reveal="up">{lead}</p>
+    {rest.map((p) => <p class="t-lead mt-7 max-w-[54ch] text-slate">{p}</p>)}
+  </div>
+  <dl class="self-end">{allFacts(a).map((f) => <div class="flex items-baseline justify-between gap-6 border-t border-ink/20 py-4"><dt class="text-slate">{f.label}</dt><dd class="text-right font-extrabold">{f.value}</dd></div>)}</dl>
+</section>
+
+{runs.length > 0 && <section class="on-dark relative bg-teal pt-[clamp(6rem,12vw,11rem)] pb-[clamp(4rem,7vw,6rem)] text-white" aria-labelledby="stretches">
+  <Edge side="top" fill="var(--color-ivory)" shape="bank" />
+  <div class="wrap">
+    <div class="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
+      <h2 id="stretches" class="t-section max-w-[13ch]">Where you get in decides the day</h2>
+      <p class="max-w-[40ch] leading-relaxed text-white/85">Every trip below ends in Rishikesh. The further upstream you start, the longer you are on the water.</p>
+    </div>
+    <div class:list={['runs mt-12 lg:mt-16', scaled && 'scaled']} data-runs style={`--from:${scaled ? X(runs[first]!.km!) / 12 : 0}%`}>
+      {scaled && <div class="line max-lg:hidden" aria-hidden="true"><div class="relative">
+        <svg viewBox="0 0 1200 180" fill="none"><path d={path} stroke="#fff" stroke-opacity=".22" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <svg class="lit" viewBox="0 0 1200 180" fill="none"><path d={path} stroke="var(--color-flame)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        {runs.map((r, i) => <span class="stop" data-stop={i} data-on={i === first ? '' : undefined} style={`left:${X(r.km!) / 12}%;top:${Y(X(r.km!)) / 1.8}%`}></span>)}
+        <span class="stop end" style={`left:${1160 / 12}%;top:${Y(1160) / 1.8}%`}></span>
+        </div><p class="text-right font-bold">Rishikesh</p>
+      </div>}
+      <ol class="list">
+        {runs.map((r, i) => <li>
+          <button type="button" data-run={i} data-at={scaled ? X(r.km!) / 12 : 0} aria-pressed={i === first ? 'true' : 'false'}>
+            <span class="big">{r.km ?? r.meta}{r.km != null && <small> km</small>}</span>
+            <span class="t-card mt-2 block">{r.name}</span>
+            <span class="mt-2 block leading-relaxed text-white/85">{r.detail}</span>
+            {r.pricePaise != null && <span class="mt-2 block font-extrabold">{inr(r.pricePaise)}</span>}
+          </button>
+        </li>)}
+        {scaled && <li class="lg:hidden"><p class="end-label font-bold">Rishikesh</p></li>}
+      </ol>
+    </div>
+    <p class="mt-10 text-sm text-white/75">Distances are approximate. The river level on the day decides what is possible.</p>
+  </div>
+</section>}
+
+<section class="relative bg-stone [--color-ember:#a92d0b] pb-[clamp(8rem,16vw,15rem)]" aria-label={`${a.name} photos and highlights`}>
+  <div class="grid items-start gap-y-10 lg:grid-cols-12">
+    {p1 && <div class="relative h-[88vw] max-h-[860px] overflow-clip lg:col-span-12 lg:h-[56vw]" data-shot><Shot img={p1} class="drift" /><Edge side="top" fill="var(--color-teal)" shape="torn" /><Edge fill="var(--color-stone)" shape="rapids" /></div>}
+    <div class="wrap grid gap-x-16 gap-y-12 lg:col-span-12 lg:grid-cols-[1fr_1.15fr]">
+      <div class="lg:pt-10">
+        <h2 class="t-section">Rapids, then quiet</h2>
+        <ul class="mt-8 space-y-6">{a.highlights.map((h) => <li class="flex gap-5 text-lg leading-snug font-bold"><svg viewBox="0 0 40 16" class="mt-1.5 h-4 w-10 shrink-0 text-ember" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 10c5-8 10-8 14 0s9 8 13 0 6-6 9-4" /></svg>{h}</li>)}</ul>
+      </div>
+      <div class="grid grid-cols-[1fr_0.8fr] gap-4 sm:gap-6 lg:relative lg:z-20 lg:-mt-32">
+        {p2 && <div class="relative aspect-[3/4] overflow-clip rounded-[var(--radius-panel)]" data-reveal="clip"><Shot img={p2} sizes="(min-width:1024px) 28vw, 50vw" /></div>}
+        {p3 && <div class="relative mt-24 aspect-[3/4] overflow-clip rounded-[var(--radius-panel)]" data-reveal="clip"><Shot img={p3} sizes="(min-width:1024px) 24vw, 42vw" /></div>}
+      </div>
+    </div>
+  </div>
+  <Edge fill="var(--color-ivory)" shape="bank" />
+</section>
+<Video url={a.videoUrl} name={a.name} poster={a.hero} class="py-20" />
+
+<section class="wrap grid gap-x-24 gap-y-16 py-24 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:py-32">
+  <Requirements title="Before the river" items={a.requirements} />
+  <Price a={a} packages={packages} class="lg:pt-3" />
+</section>
+{more[0] && <div class="relative h-[52vw] max-h-[640px] min-h-72 overflow-clip"><Shot img={more[0]} class="drift" /><Edge side="top" fill="var(--color-ivory)" shape="torn" /><Edge fill="var(--color-teal)" shape="pines" /></div>}
+<Enquire title="Tell us who is getting in the raft" text="A first trip, a family or a team all need a different stretch. Send your date and we will suggest one, with the price." subject={a.name} form={form} initial={{ kind: 'activity', activity: a.slug }} />
+<Reviews reviews={reviews} />
+{a.faqs.length > 0 && <section class="wrap grid gap-x-20 gap-y-8 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]"><h2 class="t-section">Asked at the riverbank</h2><Faq faqs={a.faqs} /></section>}
+<Related items={related} />
+
+<script>
+  import { onPage } from '@/lib/motion-page';
+  onPage((signal) => document.querySelectorAll<HTMLElement>('[data-runs]').forEach((el) => {
+    const buttons = [...el.querySelectorAll<HTMLButtonElement>('[data-run]')], stops = [...el.querySelectorAll<HTMLElement>('[data-stop]')];
+    const pick = (b: HTMLButtonElement) => {
+      el.style.setProperty('--from', `${b.dataset.at}%`);
+      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      stops.forEach((s) => s.toggleAttribute('data-on', s.dataset.stop === b.dataset.run));
+    };
+    buttons.forEach((b) => { b.addEventListener('click', () => pick(b), { signal }); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(b); }, { signal }); });
+  }));
+</script>
+<style>
+  .shade { background: linear-gradient(0deg, rgb(4 30 32 / 0.92) 0%, rgb(4 30 32 / 0.72) 44%, rgb(4 30 32 / 0.1) 74%); }
+  @media (min-width: 768px) { .shade { background: linear-gradient(0deg, rgb(4 30 32 / 0.7) 0%, transparent 50%); } }
+  .flow { height: clamp(56px, 9vw, 140px); overflow: clip; }
+  .flow svg { position: absolute; inset: 0 auto 0 0; width: 200%; height: 100%; animation: flow 16s linear infinite; }
+  .flow .w1 { animation-duration: 11s; animation-direction: reverse; top: -14%; }
+  @keyframes flow { to { transform: translateX(-50%); } }
+  .line svg { display: block; width: 100%; overflow: visible; }
+  .line .lit { position: absolute; inset: 0 0 auto; clip-path: inset(-10% -2% -10% var(--from)); transition: clip-path 0.7s var(--ease-out-soft); }
+  .stop { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--color-teal); border: 4px solid #fff; transition: transform 0.4s var(--ease-out-soft); }
+  .stop[data-on] { transform: scale(1.5); }
+  .stop.end { background: #fff; }
+  .list button { display: block; width: 100%; text-align: left; }
+  .big { display: block; font-family: var(--font-head); font-weight: 700; letter-spacing: -0.04em; font-size: clamp(3rem, 5.4vw, 5rem); line-height: 0.95; transition: color 0.4s; }
+  .big small { font-size: 0.35em; letter-spacing: 0; }
+  button[aria-pressed='true'] .big { color: var(--color-flame); }
+  /* Phones: the river runs down the side of the list. Everything below the chosen start is lit. */
+  @media (max-width: 1023px) {
+    .scaled .list li { position: relative; padding-left: 3.25rem; }
+    .scaled .list li:not(:last-child) { padding-bottom: 2.5rem; }
+    .scaled .list li:not(:last-child)::before { content: ''; position: absolute; left: 0; top: 14px; bottom: -14px; width: 32px; background: rgb(255 255 255 / 0.25); transition: background-color 0.4s; clip-path: polygon(40% 0, 75% 0, 90% 12%, 95% 25%, 88% 38%, 75% 50%, 60% 62%, 50% 75%, 55% 88%, 75% 100%, 40% 100%, 20% 88%, 15% 75%, 25% 62%, 40% 50%, 53% 38%, 60% 25%, 55% 12%); }
+    .scaled .list li:has(button[aria-pressed='true'])::before, .scaled .list li:has(button[aria-pressed='true']) ~ li::before { background: var(--color-flame); }
+    .scaled .list li::after { content: ''; position: absolute; left: 8px; top: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-teal); border: 4px solid #fff; }
+    .runs:not(.scaled) .list li { border-top: 1px solid rgb(255 255 255 / 0.25); padding-block: 1.25rem; }
+  }
+  @media (min-width: 1024px) {
+    .list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2.5rem; margin-top: 2.5rem; }
+    .list li:nth-child(even) { padding-top: 3rem; }
+  }
+</style>

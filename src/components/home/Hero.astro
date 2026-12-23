@@ -1,0 +1,162 @@
+---
+/** First screen. All entrance motion is CSS, so the photo and headline never wait for JavaScript. */
+import { ArrowRight, Play, TentTree } from '@lucide/astro';
+import Photo from '@/components/ui/Photo.astro';
+import Edge from '@/components/ui/Edge.astro';
+import StoryReel from './StoryReel.astro';
+import type { HomeContent } from '@/lib/settings';
+import type { ActivityView } from '@/server/catalog';
+interface Props { content: HomeContent['hero']; thumbs: ActivityView[]; place: [string, string]; position?: string; positionMobile?: string }
+const { content, thumbs, place, position = '50% 50%', positionMobile = '50% 50%' } = Astro.props;
+const mobile = content.imageMobile || content.image;
+const m = mobile.match(/^(\/(?:images|uploads)\/.+)\.webp$/);
+const mobileSet = m ? `${m[1]}-640.webp 640w, ${m[1]}-1200.webp 1200w` : mobile;
+let n = 0;
+const lines = [content.line1, content.line2].map((l) => l.split(' ').map((w) => [...w].map((c) => ({ c, i: n++ }))));
+---
+<section class="hero on-dark" data-hero aria-labelledby="hero-title">
+  <div class="media">
+    <picture>
+      <source media="(max-width: 767px)" srcset={mobileSet} sizes="80vw" />
+      <Photo src={content.image} alt="" position="var(--pos)" sizes="100vw" eager class="kb" />
+    </picture>
+    <i class="shade"></i>
+  </div>
+
+  <div class="wrap body">
+    <div class="copy">
+      <p class="eyebrow">{content.eyebrow}</p>
+      <h1 id="hero-title">
+        <span class="sr-only">{content.line1} {content.line2} {content.script}</span>
+        <span aria-hidden="true">
+          {lines.map((l) => <span class="line">{l.map((w) => <Fragment><span class="w">{w.map(({ c, i }) => <span class="c" style={`--i:${i}`}>{c}</span>)}</span>{' '}</Fragment>)}</span>)}
+          <span class="line brush"><span class="t-script">{content.script}</span>
+            <svg viewBox="0 0 420 44" preserveAspectRatio="none" fill="var(--color-flame)"><defs><mask id="brush-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="44"><path class="draw" pathLength="1" d="M4 34C120 14 260 6 414 12C330 14 262 20 190 34" stroke="#fff" stroke-width="22" fill="none" /></mask></defs><path mask="url(#brush-mask)" d="M5 37C60 25 130 14 214 9c74-4 140-5 199 1 5 .8 5 4.500-.5 4.800-46 .8-104 3-152 9-28 3.600-50 8-70 13-6 1.200-7-2-2-4 18-6.500 38-11 58-14.500-88 1.500-168 10-238 23-6 1-9-2.600-3.500-4.300Z" /></svg>
+          </span>
+        </span>
+      </h1>
+      <p class="text">{content.text}</p>
+      <div class="acts">
+        <a href="/activities" class="btn btn-primary"><TentTree size={20} aria-hidden="true" /> Explore Activities <ArrowRight size={19} class="arrow" aria-hidden="true" /></a>
+        <button type="button" class="story" data-story-open aria-haspopup="dialog"><span class="play"><Play size={20} fill="currentColor" aria-hidden="true" /></span>{content.storyVideoUrl ? 'Watch Our Story' : 'See the Story'}</button>
+      </div>
+    </div>
+
+    <div class="route" aria-hidden="true">
+      <p>{place[0]}<br />{place[1]}</p>
+      <svg viewBox="0 0 150 190" fill="none">
+        <defs><mask id="route-mask"><path class="draw" pathLength="1" d="M34 42C40 66 96 50 106 82C114 110 74 112 48 120C22 128 14 146 22 176" stroke="#fff" stroke-width="12" /></mask></defs>
+        <path class="pin" d="M34 4a17 17 0 0 0-17 17c0 12 17 27 17 27s17-15 17-27A17 17 0 0 0 34 4Zm0 11a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13Z" fill="var(--color-flame)" />
+        <path mask="url(#route-mask)" d="M34 54C44 72 98 56 106 84C112 110 74 112 48 120C22 128 14 146 22 176" stroke="#fff" stroke-width="2.500" stroke-dasharray="7 7" stroke-linecap="round" />
+        <path class="tree" d="M128 96l-9 14h5l-7 11h22l-7-11h5zM128 121v8" stroke="#fff" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
+      </svg>
+    </div>
+
+    {thumbs.length > 0 && (
+      <ul class="thumbs">
+        {thumbs.map((a, i) => a.hero && (
+          <li style={`--i:${i}`}><a href={`/activities/${a.slug}`}><span class="frame"><span class="fill"><Photo src={a.hero.src} alt="" position={a.hero.position} sizes="200px" /></span></span><span class="name">{a.name}</span></a></li>
+        ))}
+      </ul>
+    )}
+  </div>
+
+  <a href="#booking" class="cue" aria-label="Scroll to the booking panel"><span>Scroll</span><i></i></a>
+  <Edge shape="rapids" fill="var(--color-stone)" class="hero-edge" />
+</section>
+<StoryReel videoUrl={content.storyVideoUrl} />
+
+<style define:vars={{ posD: position, posM: positionMobile }}>
+  .hero { --pos: var(--posM); position: relative; isolation: isolate; overflow: clip; background: var(--color-teal-deep); color: #fff; min-height: max(620px, min(100svh, 850px)); display: flex; }
+  .media { position: absolute; inset: 0; z-index: -1; translate: calc(var(--px, 0) * -10px) calc(var(--py, 0) * -6px); }
+  .media picture { position: absolute; inset: -14px -12px auto; height: 157vw; overflow: clip; } .media :global(img) { filter: saturate(1.16) contrast(1.04); }
+  .shade { position: absolute; inset: -14px -12px auto; height: calc(157vw + 1px); background: linear-gradient(180deg, rgb(4 40 41 / .74) 0, rgb(4 40 41 / .12) 17%, transparent 30%), linear-gradient(0deg, var(--color-teal-deep) 0, rgb(4 40 41 / .93) 17%, rgb(4 40 41 / .7) 33%, transparent 55%); }
+  .body { position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 85vw; padding-bottom: 108px; }
+  .copy { position: relative; z-index: 2; }
+  .eyebrow { color: #fff; font-weight: 600; letter-spacing: .24em; font-size: .74rem; }
+  h1 { margin-top: 12px; font-family: var(--font-serif); font-style: italic; font-weight: 800; font-size: clamp(2.7rem, 13.4vw, 4.4rem); line-height: .97; letter-spacing: -.03em; }
+  .line { display: block; white-space: nowrap; } .w { display: inline-block; } .c { display: inline-block; }
+  .brush { position: relative; width: max-content; margin: -.05em 0 0 -.06em; rotate: -5deg; transform-origin: left; }
+  .brush .t-script { display: block; font-size: 1.2em; line-height: 1.02; padding: 0 .16em 0 .06em; }
+  .brush svg { position: absolute; left: 30%; bottom: -.2em; width: 66%; height: .24em; overflow: visible; }
+  .text { margin-top: 26px; max-width: 46ch; font-size: 1rem; line-height: 1.6; color: rgb(255 255 255 / .94); }
+  .acts { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; } .acts .btn { padding-inline: 15px; font-size: .92rem; gap: 7px; } .acts .btn > :global(svg:first-child) { display: none; }
+  .story { display: inline-flex; align-items: center; gap: 9px; min-height: 52px; font-weight: 800; font-size: .92rem; }
+  .play { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid #fff; padding-left: 3px; transition: background-color .3s, color .3s, transform .5s var(--ease-out-soft); }
+  .story:hover .play { background: #fff; color: var(--color-teal); transform: scale(1.08); }
+  .route, .thumbs, .cue { display: none; }
+
+  @media (min-width: 768px) {
+    .hero { --pos: var(--posD); min-height: max(700px, min(100svh, 980px)); }
+    /* Closer on the crew: the raft fills the right half and the paddle crosses under the headline. */
+    .media picture { inset: 0 -12px; height: auto; } .media :global(img) { scale: 1.13; transform-origin: 74% 62%; filter: saturate(1.2) contrast(1.08) brightness(.96); } .acts { gap: 22px; } .acts .btn { padding-inline: 24px; font-size: 1rem; gap: 10px; } .acts .btn > :global(svg:first-child) { display: block; } .story { gap: 13px; font-size: 1rem; } .play { width: 50px; height: 50px; }
+    .shade { inset: 0 -12px; height: auto; background: linear-gradient(180deg, rgb(4 40 41 / .66) 0, transparent 24%), linear-gradient(90deg, rgb(4 40 41 / .92) 0, rgb(4 40 41 / .76) 28%, rgb(4 40 41 / .24) 52%, transparent 66%), radial-gradient(120% 90% at 74% 48%, transparent 42%, rgb(4 28 34 / .55)), linear-gradient(0deg, rgb(4 40 41 / .5) 0, transparent 34%); }
+    .body { justify-content: flex-start; padding-top: clamp(108px, 14svh, 156px); padding-bottom: 236px; }
+    .eyebrow { font-size: .82rem; letter-spacing: .3em; }
+    h1 { font-size: clamp(3.6rem, min(7.1vw, 11.7svh), 7.8rem); line-height: .93; margin-top: 12px; margin-left: -.03em; }
+    .text { max-width: 47ch; margin-top: clamp(16px, 2.6svh, 34px); font-size: 1.06rem; }
+    .acts { margin-top: clamp(16px, 2.4svh, 32px); }
+    .thumbs { position: absolute; right: 48px; top: clamp(112px, 15svh, 150px); display: grid; gap: 14px; translate: calc(var(--px, 0) * 14px) calc(var(--py, 0) * 10px); }
+    .thumbs li:nth-child(2) { margin-left: -8px; } .thumbs li:nth-child(3) { margin-left: -16px; }
+    .thumbs a { position: relative; display: block; width: clamp(104px, 9vw, 136px); aspect-ratio: 1.22; transition: transform .5s var(--ease-out-soft); }
+    .thumbs a:hover { transform: translateX(-8px) rotate(-2deg) scale(1.06); }
+    .frame { position: absolute; inset: 0; transform: skew(-7deg, -3deg); border-radius: 20px; border: 3px solid rgb(255 255 255 / .92); overflow: clip; box-shadow: 0 18px 30px -16px rgb(4 24 30 / .8); }
+    .fill { position: absolute; inset: -8%; transform: skew(7deg, 3deg) scale(1.12); }
+    .name { position: absolute; right: calc(100% + 14px); top: 50%; padding: 7px 13px; border-radius: 10px; background: var(--color-ivory); color: var(--color-ink); font-size: .85rem; font-weight: 800; white-space: nowrap; translate: 8px -50%; opacity: 0; transition: opacity .25s, translate .4s var(--ease-out-soft); }
+    a:hover .name, a:focus-visible .name { opacity: 1; translate: 0 -50%; }
+  }
+  @media (min-width: 768px) and (max-width: 1023px) { .shade { background: linear-gradient(180deg, rgb(4 40 41 / .7) 0, transparent 24%), linear-gradient(90deg, rgb(4 40 41 / .92) 0, rgb(4 40 41 / .8) 40%, rgb(4 40 41 / .12) 74%, transparent); } .text { max-width: 34ch; } }
+  @media (min-width: 1024px) {
+    .route { display: block; position: absolute; right: clamp(190px, 17vw, 300px); top: clamp(108px, 15.5svh, 156px); width: 150px; translate: calc(var(--px, 0) * 7px) calc(var(--py, 0) * 5px); }
+    .route p { position: absolute; left: 66px; top: 2px; font-weight: 700; font-size: .95rem; line-height: 1.35; text-shadow: 0 1px 12px rgb(4 24 30 / .6); white-space: nowrap; }
+  }
+  @media (min-width: 1400px) {
+    .cue { position: absolute; left: 30px; bottom: 25%; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 44px; font-size: .74rem; font-weight: 700; } .cue span { writing-mode: vertical-rl; }
+    .cue i { position: relative; width: 2px; height: 74px; background: rgb(255 255 255 / .3); overflow: clip; } .cue i::after { content: ''; position: absolute; inset: 0; background: var(--color-flame); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Leaving: the headline lifts away first, the photo sinks behind the water line. Transforms only, so the browser scrolls without waiting for a script. */
+    @supports (animation-timeline: scroll()) {
+      .media, .thumbs { --tl: scroll(); animation: hero-sink linear both; animation-timeline: var(--tl); animation-range: 0 100svh; will-change: transform; } .thumbs { animation-name: hero-lift; }
+      @keyframes hero-sink { to { transform: translateY(22svh); } } @keyframes hero-lift { to { transform: translateY(-8svh); } }
+      @media (min-width: 1024px) {
+      h1 { --tl: scroll(); animation: hero-leave linear both; animation-timeline: var(--tl); animation-range: 0 85svh; }
+      @keyframes hero-leave { to { transform: translate(-2.5vw, -9svh) rotate(-1.5deg); opacity: .15; } }
+    } }
+    .media :global(.kb) { animation: hero-zoom 9s var(--ease-out-soft) both; }
+    @keyframes hero-zoom { from { transform: scale(1.12); } }
+    .eyebrow, .text, .acts { animation: hero-rise .9s var(--ease-out-soft) both; } .eyebrow { animation-delay: .1s; } .text { animation-delay: .85s; } .acts { animation-delay: 1s; }
+    @keyframes hero-rise { from { opacity: 0; transform: translateY(22px); } }
+    .c { animation: hero-char .8s var(--ease-out-soft) both; animation-delay: calc(var(--i) * 24ms + 160ms); }
+    @keyframes hero-char { from { opacity: 0; transform: translateY(.55em) rotate(9deg); } }
+    .brush .t-script { animation: hero-write .95s .62s cubic-bezier(.5, .1, .3, 1) both; }
+    @keyframes hero-write { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -8% -20% -4%); } }
+    .draw { stroke-dasharray: 1; animation: hero-draw .8s 1.35s ease-out both; } .route .draw { animation-duration: 1.8s; animation-delay: 1.5s; }
+    @keyframes hero-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    .pin { animation: hero-pin .7s 1.1s cubic-bezier(.3, 1.5, .5, 1) both; } @keyframes hero-pin { from { opacity: 0; transform: translateY(-26px); } }
+    .route p, .tree { animation: hero-rise .8s 1.3s var(--ease-out-soft) both; } .tree { animation-delay: 2.6s; }
+    .thumbs li { animation: hero-mask .9s var(--ease-out-soft) both; animation-delay: calc(var(--i) * 130ms + .9s); }
+    @keyframes hero-mask { from { clip-path: inset(0 -40% 100% -40%); transform: translateY(-20px); } to { clip-path: inset(-30% -200% -30% -200%); transform: none; } }
+    .thumbs .frame { animation: hero-float 7s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -2.3s); }
+    @keyframes hero-float { from { translate: 0 -4px; } to { translate: 0 5px; } }
+    .cue i::after { animation: hero-cue 2.2s ease-in-out infinite; } @keyframes hero-cue { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+  }
+</style>
+
+<script>
+  import { onPage, calm } from '@/lib/motion-page';
+  onPage((signal) => {
+    const el = document.querySelector<HTMLElement>('[data-hero]');
+    if (!el || calm()) return;
+    if (!matchMedia('(hover: hover) and (min-width: 1024px)').matches) return;
+    let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
+    const step = () => {
+      x += (tx - x) * 0.07; y += (ty - y) * 0.07;
+      el.style.setProperty('--px', x.toFixed(3)); el.style.setProperty('--py', y.toFixed(3));
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.004 ? requestAnimationFrame(step) : 0;
+    };
+    el.addEventListener('pointermove', (e) => { tx = (e.clientX / innerWidth) * 2 - 1; ty = (e.clientY / innerHeight) * 2 - 1; if (!raf) raf = requestAnimationFrame(step); }, { signal, passive: true });
+    signal.addEventListener('abort', () => cancelAnimationFrame(raf));
+  });
+</script>

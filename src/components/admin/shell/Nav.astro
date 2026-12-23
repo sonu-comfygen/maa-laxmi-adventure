@@ -1,0 +1,47 @@
+---
+import { CircleQuestionMark, Compass, FileClock, House, Images, LayoutDashboard, MessageSquareText, Package, SearchCheck, Settings, Star, UserCog } from '@lucide/astro';
+import { can, type Permission } from '@/server/auth';
+type Item = { href: string; label: string; icon: typeof House; need: Permission };
+const groups: { label: string; items: Item[] }[] = [
+  { label: 'Work', items: [
+    { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, need: 'admin.view' },
+    { href: '/admin/enquiries', label: 'Enquiries', icon: MessageSquareText, need: 'enquiries.write' },
+  ] },
+  { label: 'What you offer', items: [
+    { href: '/admin/activities', label: 'Activities', icon: Compass, need: 'content.write' },
+    { href: '/admin/packages', label: 'Packages', icon: Package, need: 'content.write' },
+    { href: '/admin/gallery', label: 'Gallery', icon: Images, need: 'content.write' },
+    { href: '/admin/reviews', label: 'Reviews', icon: Star, need: 'content.write' },
+  ] },
+  { label: 'Website text', items: [
+    { href: '/admin/homepage', label: 'Homepage', icon: House, need: 'content.write' },
+    { href: '/admin/faqs', label: 'FAQs', icon: CircleQuestionMark, need: 'content.write' },
+    { href: '/admin/seo', label: 'SEO', icon: SearchCheck, need: 'content.write' },
+  ] },
+  { label: 'System', items: [
+    { href: '/admin/settings', label: 'Business settings', icon: Settings, need: 'settings.write' },
+    { href: '/admin/users', label: 'Users', icon: UserCog, need: 'users.write' },
+    { href: '/admin/audit', label: 'Audit log', icon: FileClock, need: 'users.write' },
+  ] },
+];
+const path = Astro.url.pathname.replace(/\/$/, '');
+const current = (href: string) => (href === '/admin' ? path === '/admin' : path === href || path.startsWith(`${href}/`));
+const user = Astro.locals.user;
+const visible = groups.map((g) => ({ ...g, items: g.items.filter((i) => can(user, i.need)) })).filter((g) => g.items.length);
+---
+<nav aria-label="Admin" class="space-y-5 px-3 pb-8">
+  {visible.map((g) => (
+    <div>
+      <p class="px-3 pb-1 text-xs font-medium text-white/65">{g.label}</p>
+      <ul>
+        {g.items.map((i) => (
+          <li>
+            <a href={i.href} aria-current={current(i.href) ? 'page' : undefined} class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/80 transition-colors hover:bg-white/8 hover:text-white aria-[current=page]:bg-white/12 aria-[current=page]:font-semibold aria-[current=page]:text-white lg:min-h-10">
+              <i.icon size={18} aria-hidden="true" />{i.label}{i.href === '/admin/enquiries' && <span data-new-enquiries hidden class="ml-auto rounded-full bg-white px-2 text-xs leading-5 font-bold text-teal-deep"><span></span><span class="sr-only"> new</span></span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</nav>

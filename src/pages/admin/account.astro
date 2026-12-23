@@ -1,0 +1,6 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import Account from '@/components/admin/shell/Account';
+const { name, email, role } = Astro.locals.user!;
+---
+<Admin title="Your account"><Account client:load user={{ name, email, role }} /></Admin>

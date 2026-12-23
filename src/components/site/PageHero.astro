@@ -1,0 +1,23 @@
+---
+/** Photo hero for inner pages: campaign line with one brush word. The photo must be dark enough on the left or bottom; the scrims do the rest. */
+import Photo from '@/components/ui/Photo.astro';
+import Edge from '@/components/ui/Edge.astro';
+import type { EdgeShape } from '@/lib/edges';
+import Breadcrumbs from './Breadcrumbs.astro';
+import type { Crumb } from '@/lib/schema';
+interface Props { title: string; script: string; text?: string; image: { src: string; alt: string; position?: string }; crumbs: Crumb[]; next?: string; edge?: EdgeShape; tall?: boolean }
+const { title, script, text, image, crumbs, next = 'var(--color-ivory)', edge = 'bank', tall = false } = Astro.props;
+---
+<section class:list={['on-dark relative isolate flex flex-col justify-end overflow-clip bg-teal-deep text-white', tall ? 'min-h-[92svh]' : 'min-h-[min(74svh,720px)]']}>
+  <Photo src={image.src} alt={image.alt} position={image.position} eager class="sink absolute inset-0 -z-20" />
+  <div class="scrim-left absolute inset-0 -z-10 max-sm:hidden"></div>
+  <div class="scrim-up absolute inset-0 -z-10"></div>
+  <div class="absolute inset-x-0 top-0 -z-10 h-40 bg-linear-to-b from-teal-deep/70 to-transparent"></div>
+  <div class="wrap pt-36 pb-[clamp(5rem,11vw,10rem)]">
+    <Breadcrumbs crumbs={crumbs} tone="light" />
+    <h1 class="t-campaign mt-2 max-w-[14ch]">{title} <span class="t-script inline-block -rotate-3">{script}</span></h1>
+    {text && <p class="t-lead mt-6 max-w-[46ch] text-white/90">{text}</p>}
+    <slot />
+  </div>
+  <Edge fill={next} shape={edge} />
+</section>

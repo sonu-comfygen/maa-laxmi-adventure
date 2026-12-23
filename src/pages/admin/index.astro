@@ -1,0 +1,7 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import Dashboard from '@/components/admin/ops/Dashboard';
+import { stats } from '@/server/admin/ops';
+const data = await stats(Astro.locals.user!);
+---
+<Admin title="Dashboard"><Dashboard client:load data={data} /></Admin>

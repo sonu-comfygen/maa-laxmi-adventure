@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope/wght.css';
+@import '@fontsource-variable/syne/wght.css';
+@import '@fontsource-variable/playfair-display/wght-italic.css';
+@import '@fontsource/kaushan-script/latin-400.css';
+
+@theme {
+  --color-teal: #073b3b;
+  --color-teal-deep: #042829;
+  --color-teal-mid: #0f5452;
+  --color-ink: #101c2c;
+  --color-flame: #ff5b35;
+  /* Orange TEXT on light grounds: #ff5b35 is only 3:1 there. */
+  --color-ember: #c2350f;
+  --color-ivory: #f7f5ef;
+  --color-stone: #e9e6df;
+  --color-lime: #c6e86b;
+  --color-slate: #4b5966;
+  --color-line: #dcd8ce;
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+  --font-head: 'Syne Variable', 'Manrope Variable', system-ui, sans-serif;
+  --font-serif: 'Playfair Display Variable', Georgia, serif;
+  --font-script: 'Kaushan Script', 'Segoe Script', cursive;
+  --radius-field: 14px;
+  --radius-card: 22px;
+  --radius-panel: 30px;
+  --shadow-card: 0 1px 2px rgb(16 28 44 / 0.05), 0 18px 36px -24px rgb(16 28 44 / 0.35);
+  --shadow-lift: 0 2px 6px rgb(16 28 44 / 0.06), 0 34px 60px -28px rgb(4 40 41 / 0.55);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 100px; }
+  body { @apply bg-ivory font-sans text-ink antialiased; overflow-x: clip; }
+  h1, h2, h3, h4 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, [role='button'], summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-flame); outline-offset: 3px; border-radius: 8px; }
+  ::selection { background: var(--color-flame); color: var(--color-ink); }
+  img { max-width: 100%; }
+  dialog { color: inherit; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12; }
+  .section { padding-block: clamp(4rem, 9vw, 8rem); }
+
+  /* Type. Campaign lines: Playfair italic with one brush word. Section titles: Syne. Everything else: Manrope. */
+  .t-campaign { @apply font-serif font-extrabold italic; font-size: clamp(2.75rem, 7.2vw, 6.5rem); line-height: 0.98; letter-spacing: -0.025em; }
+  .t-section { @apply font-head font-bold; font-size: clamp(1.95rem, 4.2vw, 3.5rem); line-height: 1.04; letter-spacing: -0.03em; }
+  .t-card { @apply font-head font-bold; font-size: clamp(1.25rem, 1.9vw, 1.65rem); line-height: 1.12; letter-spacing: -0.02em; }
+  .t-script { @apply font-script text-flame not-italic; font-weight: 400; letter-spacing: 0; }
+  .t-lead { @apply text-[1.05rem] leading-relaxed sm:text-lg; }
+  .eyebrow { @apply text-xs font-bold text-ember uppercase; letter-spacing: 0.2em; }
+  .on-dark .eyebrow { @apply text-[#ff9b80]; }
+
+  .btn { @apply relative isolate inline-flex min-h-13 items-center justify-center gap-2.5 overflow-clip rounded-[var(--radius-field)] px-6 text-[0.98rem] font-extrabold whitespace-nowrap transition-[transform,color,background-color,border-color,box-shadow] duration-300; }
+  .btn:active { transform: translateY(1px) scale(0.985); }
+  .btn:disabled, .btn[aria-disabled='true'] { @apply cursor-not-allowed opacity-55; }
+  /* The fill slides in from the left on hover. */
+  .btn::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: translateX(-130%) skewX(-12deg) scaleX(1.2); transition: transform 0.5s var(--ease-out-soft); }
+  .btn:hover::before { transform: translateX(0) skewX(-12deg) scaleX(1.2); }
+  /* Ink on flame: white on #ff5b35 is only 3:1. */
+  .btn-primary { @apply bg-flame text-ink; box-shadow: 0 14px 28px -16px rgb(255 91 53 / 0.9); }
+  .btn-primary::before { background: #ff8262; }
+  .btn-dark { @apply bg-teal text-white; } .btn-dark::before { background: var(--color-teal-mid); }
+  .btn-glass { @apply border border-white/60 text-white; background: rgb(4 40 41 / 0.28); } .btn-glass::before { @apply bg-white; } .btn-glass:hover { @apply text-ink; }
+  .btn-line { @apply border border-ink/25 text-ink; } .btn-line::before { @apply bg-ink; } .btn-line:hover { @apply border-ink text-white; }
+  .btn .arrow, .go .arrow { transition: transform 0.35s var(--ease-out-soft); }
+  .btn:hover .arrow, .go:hover .arrow, .group:hover .go .arrow { transform: translateX(5px); }
+  /* Text link with an arrow. */
+  .go { @apply inline-flex min-h-11 items-center gap-2 font-extrabold text-ember; }
+  .on-dark .go { @apply text-white; }
+  .round { @apply inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-ink/20 bg-white text-ink transition duration-300 hover:border-flame hover:bg-flame; }
+  .round[aria-disabled='true'] { @apply pointer-events-none opacity-35; }
+
+  .card { @apply rounded-[var(--radius-card)] bg-white shadow-card; }
+  .chip { @apply inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/20 px-5 text-sm font-bold transition hover:border-ink; }
+  .chip[aria-pressed='true'], .chip[aria-selected='true'], .chip[aria-current] { @apply border-teal bg-teal text-white; }
+  .label { @apply mb-1.5 block text-sm font-bold text-ink; }
+  .field { @apply block min-h-13 w-full rounded-[var(--radius-field)] border border-[#8b958f] bg-white px-4 py-3 text-base text-ink placeholder:text-slate; }
+  .field:focus { @apply border-teal outline-3 outline-flame/60; }
+  .field[aria-invalid='true'] { @apply border-red-700; }
+  .error { @apply mt-1.5 text-sm font-semibold text-red-700; }
+  .prose-ml { @apply max-w-[68ch] space-y-4 text-[1.05rem] leading-relaxed; }
+  .prose-ml h2 { @apply mt-10 font-head text-2xl font-bold tracking-tight; } .prose-ml h3 { @apply mt-6 text-lg font-extrabold; } .prose-ml ul { @apply list-disc space-y-2 pl-5; } .prose-ml a { @apply font-bold text-ember underline underline-offset-4; }
+
+  /* Parallelogram photo card: skew the frame, straighten the content. */
+  .slant { transform: skewX(-5deg); overflow: clip; border-radius: 26px; }
+  .slant > .unslant { position: absolute; inset: 0 -14%; transform: skewX(5deg); }
+  /* Organic masks. The shapes are in components/ui/Shapes.astro. */
+  .mask-lake { clip-path: url(#mask-lake); } .mask-ridge { clip-path: url(#mask-ridge); } .mask-pebble { clip-path: url(#mask-pebble); } .mask-swell { clip-path: url(#mask-swell); }
+  .scrim-left { background: linear-gradient(90deg, rgb(4 40 41 / 0.86) 0%, rgb(4 40 41 / 0.58) 38%, rgb(4 40 41 / 0.08) 72%, transparent); }
+  .scrim-up { background: linear-gradient(0deg, rgb(4 24 30 / 0.88) 0%, rgb(4 24 30 / 0.35) 42%, transparent 70%); }
+  /* Topographic lines, used sparingly behind ivory sections. */
+  .contours { background: url('/contours.svg') no-repeat; }
+  /* 'clip' instead of 'hidden' keeps scroll timelines working, but does not let grid items shrink on its own. */
+  .overflow-clip { min-width: 0; min-height: 0; }
+  .no-bar { scrollbar-width: none; } .no-bar::-webkit-scrollbar { display: none; }
+}
+
+/* Scroll reveals. Hidden only once JS has marked <html class="js">, so content never depends on JS. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal] { opacity: 0; transition: opacity 0.9s var(--ease-out-soft), transform 0.9s var(--ease-out-soft), clip-path 1.1s var(--ease-out-soft); transition-delay: calc(var(--i, 0) * 80ms); }
+  .js [data-reveal='up'], .js [data-reveal=''] { transform: translateY(30px); }
+  .js [data-reveal='left'] { transform: translateX(-36px); }
+  .js [data-reveal='right'] { transform: translateX(36px); }
+  /* 90%, not 100%: a fully clipped element never counts as on screen, so it would never be revealed. */
+  .js [data-reveal='clip'] { clip-path: inset(0 0 90% 0 round 26px); }
+  .js [data-reveal].in { opacity: 1; transform: none; }
+  .js [data-reveal='clip'].in { clip-path: inset(0 0 0 0 round 26px); }
+  /* Scroll-linked photo drift. Put on an <img> inside an overflow-clip frame. */
+  @supports (animation-timeline: view()) {
+    .drift { --timeline: view(); animation: drift linear both; animation-timeline: var(--timeline); }
+    /* First-screen photos sink slowly while the page scrolls over them. */
+    .sink { --timeline: scroll(); animation: sink linear both; animation-timeline: var(--timeline); animation-range: 0 100svh; }
+    @keyframes sink { to { transform: translateY(14%) scale(1.06); } }
+    @keyframes drift { from { transform: translateY(-6%) scale(1.14); } to { transform: translateY(6%) scale(1.14); } }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

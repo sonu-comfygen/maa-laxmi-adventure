@@ -1,0 +1,67 @@
+---
+import Edge from '@/components/ui/Edge.astro';
+import { ArrowRight } from '@lucide/astro';
+import Site from '@/layouts/Site.astro';
+import Photo from '@/components/ui/Photo.astro';
+import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
+import GroupCall from '@/components/pages/GroupCall.astro';
+import Includes from '@/components/pages/Includes.astro';
+import { inr } from '@/lib/format';
+import { brandTitle, breadcrumbSchema, itemListSchema } from '@/lib/schema';
+import { listActivities, listPackages } from '@/server/catalog';
+const [packages, activities] = await Promise.all([listPackages(), listActivities()]);
+const [top, ...rest] = [...packages].sort((a, b) => Number(b.featured) - Number(a.featured));
+const heroOf = (slug: string) => activities.find((a) => a.slug === slug)?.hero;
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Packages' }];
+---
+<Site title={brandTitle('Adventure Packages in Rishikesh: rafting, camping, bungee')} description="Adventure packages in Rishikesh that combine rafting and camping, bungee and giant swing, or a camp with a zipline. See what is included and ask for a price." wa={{ subject: 'a package' }}
+  schema={[breadcrumbSchema(crumbs, '/packages'), itemListSchema('Adventure packages in Rishikesh', packages.map((p) => ({ name: p.name, path: `/packages/${p.slug}` })))]}>
+  <header class="wrap grid items-end gap-x-16 gap-y-6 pt-8 pb-12 lg:grid-cols-[1.7fr_1fr] lg:pt-14 lg:pb-16">
+    <div><Breadcrumbs crumbs={crumbs} /><h1 class="t-campaign mt-2 !text-[clamp(3rem,8vw,7.5rem)]">Two thrills, one <span class="t-script !text-ember inline-block -rotate-3">trip</span><span class="sr-only">: adventure packages in Rishikesh</span></h1></div>
+    <p class="t-lead max-w-[36ch] text-slate lg:pb-3">Adventure packages in Rishikesh, put together from activities that fit well on the same day or weekend.</p>
+  </header>
+
+  {top && <article class="relative overflow-clip" aria-labelledby={`p-${top.slug}`}>
+    <a href={`/packages/${top.slug}`} tabindex="-1" aria-hidden="true" class="group relative block h-[82vw] max-h-[760px] overflow-clip lg:h-[54vw]">{top.hero && <Photo src={top.hero.src} alt="" position={top.hero.position} eager class="transition-transform duration-1000 group-hover:scale-[1.03]" />}<Edge side="top" fill="var(--color-ivory)" shape="torn" /></a>
+    <div class="wrap"><div class="lead relative -mt-20 grid gap-x-14 gap-y-8 bg-ivory pt-9 lg:-mt-44 lg:grid-cols-[1.3fr_1fr] lg:pt-14 lg:pl-14">
+      <div>
+        {top.badge && <p class="mb-3 font-extrabold text-ember">{top.badge}</p>}
+        <h2 id={`p-${top.slug}`} class="t-section !text-[clamp(2.2rem,5vw,4.2rem)]"><a href={`/packages/${top.slug}`}>{top.name}</a></h2>
+        <p class="t-lead mt-5 max-w-[42ch]">{top.summary}</p>
+        <p class="mt-5 font-extrabold">{top.duration}{top.groupSize && `, ${top.groupSize}`}<span class="block font-semibold text-slate">{top.pricePaise != null ? inr(top.pricePaise) : 'Price on request'}</span></p>
+        <div class="mt-7 flex flex-wrap items-center gap-x-7 gap-y-2"><a href={`/packages/${top.slug}`} class="btn btn-dark">See the package<ArrowRight aria-hidden="true" class="arrow size-5" /></a><a href={`/book?package=${top.slug}`} class="go">Request to book</a></div>
+      </div>
+      <Includes title="What it includes" items={top.inclusions} />
+    </div></div>
+  </article>}
+
+  <div class="overflow-x-clip"><div class="wrap grid gap-y-24 py-24 lg:gap-y-36 lg:py-36">
+    {rest.map((p, i) => {
+      const pair = p.activities.map((a) => ({ ...a, hero: heroOf(a.slug) })).filter((a) => a.hero).slice(0, 2);
+      return <article class:list={['pair grid items-center gap-x-16 gap-y-9 lg:grid-cols-2', i % 2 === 1 && 'flip']} aria-labelledby={`p-${p.slug}`}>
+        <div class="duo relative" data-reveal={i % 2 ? 'right' : 'left'}>
+          {pair.map((a, k) => <a href={`/packages/${p.slug}`} tabindex="-1" aria-hidden="true" class:list={['slant block', k === 0 ? 'one' : 'two']}><span class="unslant"><Photo src={a.hero!.src} alt="" position={a.hero!.position} sizes="(min-width:1024px) 36vw, 60vw" /></span></a>)}
+          {pair.length > 1 && <svg viewBox="0 0 40 40" class="plus" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M20 6v28M6 20h28" /></svg>}
+        </div>
+        <div class="txt">
+          <h2 id={`p-${p.slug}`} class="t-section"><a href={`/packages/${p.slug}`}>{p.name}</a></h2>
+          <p class="t-lead mt-4 max-w-[42ch]">{p.summary}</p>
+          <p class="mt-4 font-extrabold">{p.duration}<span class="font-semibold text-slate">, {p.pricePaise != null ? inr(p.pricePaise) : 'price on request'}</span></p>
+          <ul class="mt-5 border-t border-ink/20">{p.inclusions.map((x) => <li class="border-b border-ink/20 py-3">{x}</li>)}</ul>
+          <div class="mt-6 flex flex-wrap items-center gap-x-7 gap-y-2"><a href={`/packages/${p.slug}`} class="btn btn-dark">See the package<ArrowRight aria-hidden="true" class="arrow size-5" /></a><a href={`/book?package=${p.slug}`} class="go">Request to book</a></div>
+        </div>
+      </article>;
+    })}
+  </div></div>
+  <GroupCall title="Want your own" script="mix?" text="These are starting points. Tell us which activities you want and how many days you have, and we will put a plan together." photo="river-2" cta="Ask for my mix" href="/book?kind=group" subject="a package with my own mix of activities" />
+</Site>
+<style>
+  .lead { border-top-left-radius: 44px; }
+  @media (min-width: 1024px) { .lead { --out: calc((100vw - min(100vw, 1320px)) / 2 + 3rem); margin-left: 34%; margin-right: calc(-1 * var(--out)); padding-right: var(--out); } }
+  @media (max-width: 1023px) { .lead { margin-inline: -1.25rem; padding-inline: 1.25rem; border-top-right-radius: 44px; } }
+  .duo { height: clamp(20rem, 84vw, 34rem); }
+  .duo .slant { position: absolute; width: 56%; height: 78%; }
+  .one { left: 4%; top: 0; } .two { right: 4%; bottom: 0; z-index: 1; outline: 8px solid var(--color-ivory); }
+  .plus { position: absolute; left: calc(50% - 2rem); top: calc(50% - 2rem); z-index: 2; width: 4rem; padding: 0.7rem; border-radius: 18px; background: var(--color-flame); color: var(--color-ink); }
+  @media (min-width: 1024px) { .flip .duo { order: 2; } }
+</style>

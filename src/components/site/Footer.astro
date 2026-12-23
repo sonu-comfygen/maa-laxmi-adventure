@@ -1,0 +1,74 @@
+---
+import { ArrowUpRight, MapPin, Phone } from '@lucide/astro';
+import Edge from '@/components/ui/Edge.astro';
+import Logo from '@/components/ui/Logo.astro';
+import WhatsApp from '@/components/ui/WhatsApp.astro';
+import { NAV, directions } from './nav';
+import { listActivities } from '@/server/catalog';
+import { getSetting } from '@/server/settings';
+import { waLink } from '@/lib/whatsapp';
+const [business, activities] = await Promise.all([getSetting('business'), listActivities()]);
+const social = [['Instagram', business.social.instagram], ['Facebook', business.social.facebook], ['YouTube', business.social.youtube]].filter(([, u]) => u);
+const year = new Date().getFullYear();
+---
+<footer class="ft on-dark" data-site-footer>
+  <Edge shape="ridge" fill="var(--color-teal-deep)" class="rise" />
+  <svg class="ridge" viewBox="0 0 1440 300" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" aria-hidden="true">
+    <path d="M0 214C70 200 110 176 170 150c38-17 58-8 92-34 40-31 66-72 112-88 34-12 52 30 84 52 30 21 52 6 86 34 40 33 74 52 126 48 60-5 88-60 140-92 44-27 70-52 112-60 38-7 58 40 96 70 34 27 62 20 98 46 42 30 84 58 140 62 70 5 120-22 184-14" />
+    <path d="M0 244c80-12 130-34 190-60 40-17 66-14 100-38 34-24 58-54 90-62 30-8 46 26 78 46 34 21 60 12 96 38 40 29 80 44 130 40 60-5 92-50 142-78 40-23 68-42 104-48 34-6 56 32 92 58 36 26 70 22 106 46 40 27 84 48 132 50 70 3 116-20 180-14" opacity=".65" />
+    <path d="M0 272c90-10 146-26 210-50 42-16 72-16 108-38 30-18 50-36 78-42 26-6 44 20 76 38 38 21 68 16 106 40 38 24 82 36 126 32 60-5 96-40 144-64 38-19 66-32 98-36 32-4 54 24 90 46 38 24 76 24 116 46 36 20 80 36 122 38 66 3 110-16 166-12" opacity=".38" />
+  </svg>
+  <div class="wrap grid12">
+    <div class="intro">
+      <Logo tone="light" class="text-[19px]" />
+      <p>{business.intro}</p>
+      <div class="cta">
+        <a href={`tel:${business.phone}`} class="num">{business.phoneLabel}</a>
+        <span>{business.hours}</span>
+      </div>
+    </div>
+    <nav aria-label="Activities" class="col"><h2>Activities</h2><ul class="big">{activities.map((a) => <li><a href={`/activities/${a.slug}`}>{a.name}</a></li>)}</ul></nav>
+    <nav aria-label="Footer" class="col"><h2>Explore</h2><ul>{NAV.filter((n) => n.href !== '/').map((n) => <li><a href={n.href}>{n.label}</a></li>)}<li><a href="/faqs">Questions</a></li></ul></nav>
+    <div class="col place"><h2>Find us</h2>
+      <address>{business.address}</address>
+      <ul>
+        <li><a href={directions(business)} target="_blank" rel="noopener"><MapPin size={18} aria-hidden="true" /> Get directions</a></li>
+        <li><a href={waLink(business.whatsapp)} target="_blank" rel="noopener"><WhatsApp class="size-[18px]" /> Message on WhatsApp</a></li>
+        <li><a href={`tel:${business.phone}`}><Phone size={18} aria-hidden="true" /> Call the desk</a></li>
+        {business.email && <li><a href={`mailto:${business.email}`}>{business.email}</a></li>}
+        {social.map(([n, u]) => <li><a href={u} target="_blank" rel="noopener"><ArrowUpRight size={18} aria-hidden="true" /> {n}</a></li>)}
+      </ul>
+    </div>
+  </div>
+  <div class="word" aria-hidden="true"></div>
+  <div class="wrap base">
+    <p>© {year} {business.name}, {business.locality}</p>
+    <ul><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="/photo-credits">Photo credits</a></li></ul>
+  </div>
+</footer>
+
+<style>
+  .ft { position: relative; overflow-x: clip; background: var(--color-teal-deep); color: #fff; padding-top: clamp(7rem, 13vw, 11.5rem); }
+  /* The hills stand on top of the footer and rise over whatever section comes before it. */
+  .ft > :global(.edge.rise) { bottom: calc(100% - 1px); height: clamp(44px, 7.4vw, 124px); }
+  /* Squash the hills instead of cropping them, or the tallest peaks end up flat. */
+  .ft > :global(.edge.rise > svg) { height: max(100%, 11.8vw); scale: 1 .7; transform-origin: bottom; }
+  .ridge { position: absolute; inset: 0 0 auto; width: 100%; height: clamp(84px, 11.6vw, 170px); color: rgb(255 91 53 / .75); }
+  .grid12 { position: relative; display: grid; gap: 44px 24px; grid-template-columns: 1fr 1fr; }
+  .intro, .place { grid-column: 1 / -1; }
+  .intro p { margin-top: 22px; max-width: 36ch; line-height: 1.65; color: rgb(255 255 255 / .82); }
+  .cta { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; font-size: .92rem; color: rgb(255 255 255 / .78); }
+  .num { display: inline-flex; min-height: 44px; align-items: center; font-family: var(--font-serif); font-style: italic; font-weight: 800; font-size: clamp(1.7rem, 2.6vw, 2.2rem); letter-spacing: -.01em; color: #fff; font-feature-settings: 'lnum'; }
+  .num:hover { color: #ff9b80; }
+  h2 { font-size: .84rem; font-weight: 700; color: #ff9b80; margin-bottom: 8px; }
+  .col a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; background: linear-gradient(var(--color-flame), var(--color-flame)) no-repeat 0 82% / 0 2px; transition: background-size .4s var(--ease-out-soft); }
+  .col a:hover { background-size: 100% 2px; }
+  .big a { font-family: var(--font-head); font-weight: 700; font-size: 1.12rem; letter-spacing: -.02em; }
+  address { font-style: normal; max-width: 26ch; line-height: 1.6; color: rgb(255 255 255 / .82); margin-bottom: 6px; padding-top: 8px; }
+  .word::before { content: "Maa Laxmi"; }
+  .word { overflow-y: clip; margin: clamp(1rem, 2.4vw, 2rem) 0 -.2em; text-align: center; font-weight: 800; font-style: italic; letter-spacing: -.065em; font-size: 19.8vw; line-height: .86; white-space: nowrap; color: rgb(255 255 255 / .055); user-select: none; }
+  .base { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 24px; padding-block: 16px max(20px, env(safe-area-inset-bottom)); font-size: .88rem; color: rgb(255 255 255 / .78); }
+  .base ul { display: flex; gap: 22px; } .base a { display: inline-flex; min-height: 44px; align-items: center; } .base a:hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; }
+  @media (min-width: 768px) { .grid12 { grid-template-columns: 1fr 1fr 1.3fr; } .intro { grid-column: 1 / -1; } .place { grid-column: auto; } }
+  @media (min-width: 1024px) { .grid12 { grid-template-columns: 1.7fr 1fr .8fr 1.15fr; gap: 48px; } .intro { grid-column: auto; } }
+</style>

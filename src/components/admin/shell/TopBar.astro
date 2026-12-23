@@ -1,0 +1,18 @@
+---
+import { ExternalLink, LogOut, UserRound } from '@lucide/astro';
+import { ROLE_LABEL } from '@/lib/admin-schemas';
+import type { SessionUser } from '@/server/auth';
+interface Props { user: SessionUser }
+const { user } = Astro.props;
+---
+<div class="ml-auto flex items-center gap-2">
+  <a href="/" target="_blank" rel="noreferrer" class="abtn"><ExternalLink size={16} aria-hidden="true" />View site</a>
+  <details class="group relative" data-menu>
+    <summary class="abtn list-none px-3 [&::-webkit-details-marker]:hidden"><UserRound size={18} aria-hidden="true" /><span class="max-w-40 truncate max-sm:sr-only">{user.name}</span></summary>
+    <div class="absolute top-full right-0 mt-2 w-64 rounded-xl border border-line bg-white p-2 shadow-lift">
+      <div class="border-b border-line px-3 pt-1 pb-3 text-sm"><p class="font-semibold">{user.name}</p><p class="[overflow-wrap:anywhere] text-slate">{user.email}</p><p class="mt-1 text-xs text-slate">{ROLE_LABEL[user.role]}</p></div>
+      <a href="/admin/account" class="mt-1 flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium hover:bg-[#edf2f2]"><UserRound size={16} aria-hidden="true" />Your account and password</a>
+      <button type="button" data-sign-out class="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm font-medium hover:bg-[#edf2f2]"><LogOut size={16} aria-hidden="true" />Sign out</button>
+    </div>
+  </details>
+</div>

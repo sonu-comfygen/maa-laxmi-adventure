@@ -1,0 +1,93 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import Site from '@/layouts/Site.astro';
+import Photo from '@/components/ui/Photo.astro';
+import Edge from '@/components/ui/Edge.astro';
+import PageHero from '@/components/site/PageHero.astro';
+import GroupCall from '@/components/pages/GroupCall.astro';
+import Seasons from '@/components/pages/Seasons.astro';
+import { brandTitle, breadcrumbSchema } from '@/lib/schema';
+import { listActivities } from '@/server/catalog';
+import { img } from '../../scripts/data/images';
+const activities = await listActivities();
+const live = (...slugs: string[]) => slugs.flatMap((s) => activities.find((a) => a.slug === s) ?? []);
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Experiences' }];
+/** General public facts only. Bridge access changes, so nothing here says a crossing is open. Sources: docs/BUSINESS-VERIFICATION.md. */
+const places = [
+  { name: 'Triveni Ghat at sunset', photo: 'rishikesh-ghat', text: 'The main bathing ghat in town. Priests lift tall lamps for the Ganga aarti every evening around sunset. Come early to find a step to sit on.' },
+  { name: 'Around Lakshman Jhula', photo: 'rishikesh-hills', text: 'Cafes, river views and the tall, many-tiered Trayambakeshwar temple by the water. The old suspension bridge that gave the area its name was closed for safety, and a new bridge, Bajrang Setu, is taking its place.' },
+  { name: 'Ram Jhula and the ashrams', photo: 'rishikesh-bridge', text: 'Swargashram, on the far bank from Muni Ki Reti, is where many of the ashrams are. Suspension bridges are part of the view here, but Ram Jhula was closed for repairs in 2026. Ask on the day which crossing is open.' },
+  { name: 'Waterfalls off the road', photo: 'rishikesh-waterfall', text: 'Side streams drop into the valley above the Badrinath road. Neer Garh is the best known, a short uphill walk with pools on the way. Falls are fuller after the rains.' },
+];
+const people = [
+  { who: 'Friends', text: 'Raft in the morning, jump after lunch, compare videos over dinner.', slugs: live('river-rafting', 'bungee-jumping'), book: '/book?activity=river-rafting&participants=4' },
+  { who: 'Couples', text: 'A night at camp and one thing you will both remember. Some swing sites let two people go together.', slugs: live('camping', 'giant-swing'), book: '/book?activity=camping&participants=2' },
+  { who: 'Families', text: 'A gentler rafting stretch with teenagers, or a zipline for mixed ages. Age limits apply, so tell us how old everyone is.', slugs: live('zipline', 'river-rafting'), book: '/book?activity=zipline&participants=4' },
+  { who: 'Teams', text: 'One raft each, one camp for all. Tell us the head count and we plan the order of the day.', slugs: live('river-rafting', 'camping'), book: '/book?kind=group' },
+];
+const [morning, noon, evening] = [img('rafting-3'), img('zipline-2'), img('rishikesh-ghat')];
+---
+<Site title={brandTitle('Outdoor Activities in Rishikesh: seasons, places and a day plan')} description="Plan outdoor activities in Rishikesh month by month. When rafting opens, the best months for camping, how to fill a day, and places to see between adventures." image={img('river').src} overlay schema={[breadcrumbSchema(crumbs, '/experiences')]}>
+  <PageHero title="A day outdoors in" script="Rishikesh" text="The Ganga leaves the mountains here. You can be on the water by nine, in the forest after lunch and on the ghats by sunset." image={img('river-2')} crumbs={crumbs} edge="rapids" tall />
+
+  <div aria-label="A day in Rishikesh" role="group">
+    <section class="overflow-clip" aria-labelledby="d1"><div class="wrap grid items-end gap-x-14 gap-y-8 pt-12 pb-24 lg:grid-cols-12 lg:pt-20 lg:pb-36">
+      <div class="lg:col-span-4 lg:pb-10"><h2 id="d1" class="t-section">Morning on the river</h2><p class="t-lead mt-5 text-slate">Start early, before the day heats up. A short stretch takes a couple of hours, a long one takes the whole day.</p><ul class="mt-5">{live('river-rafting').map((a) => <li><a class="go" href={`/activities/${a.slug}`}>{a.name}<ArrowRight aria-hidden="true" class="arrow size-5" /></a></li>)}</ul></div>
+      <div class="slant relative h-[72vw] max-h-[620px] lg:col-span-8 lg:-mr-[14%] lg:h-[40vw]" data-reveal="right"><div class="unslant"><Photo src={morning.src} alt={morning.alt} position={morning.position} sizes="(min-width:1024px) 70vw, 110vw" /></div></div></div>
+    </section>
+    <section class="relative bg-stone [--color-ember:#a92d0b]" aria-labelledby="d2">
+      <Edge side="top" fill="var(--color-ivory)" shape="torn" class="!z-0" />
+      <div class="wrap grid items-center gap-x-16 relative z-1 gap-y-10 pt-6 pb-20 lg:grid-cols-[1fr_1.1fr] lg:pb-28">
+        <div class="mask-pebble relative -mt-16 aspect-square overflow-clip max-lg:w-4/5 lg:-mt-20"><Photo src={noon.src} alt={noon.alt} position="45% 50%" sizes="(min-width:1024px) 44vw, 80vw" class="drift" /></div>
+        <div><h2 id="d2" class="t-section">Afternoon above the trees</h2><p class="t-lead mt-5 max-w-[42ch] text-slate">Dry clothes, lunch, then leave the ground. The zipline is the easy choice. The jump and the swing need about half a day with travel, so give them a day of their own if you raft a long stretch.</p>
+        <ul class="mt-5 flex flex-wrap gap-x-8">{live('zipline', 'bungee-jumping', 'giant-swing').map((a) => <li><a class="go" href={`/activities/${a.slug}`}>{a.name}<ArrowRight aria-hidden="true" class="arrow size-5" /></a></li>)}</ul></div>
+      </div>
+    </section>
+    <section class="on-dark relative isolate flex min-h-[92svh] items-end overflow-clip bg-ink text-white" aria-labelledby="d3">
+      <Photo src={evening.src} alt={evening.alt} position={evening.position} class="drift absolute inset-0 -z-20" /><div class="scrim-left absolute inset-0 -z-10 max-md:hidden"></div><div class="scrim-up absolute inset-0 -z-10"></div>
+      <Edge side="top" fill="var(--color-stone)" shape="bank" flip /><Edge fill="var(--color-teal)" shape="ridge" />
+      <div class="wrap pt-40 pb-32 lg:pb-60"><h2 id="d3" class="t-campaign !text-[clamp(2.6rem,6.6vw,6rem)]">Evening belongs to the <span class="t-script inline-block -rotate-3">lamps</span></h2><p class="t-lead mt-6 max-w-[42ch] text-white/90">At Triveni Ghat the aarti starts around sunset. Watch the flames, then head for camp while the road is quiet.</p><ul class="mt-4">{live('camping').map((a) => <li><a class="go" href={`/activities/${a.slug}`}>{a.name}<ArrowRight aria-hidden="true" class="arrow size-5" /></a></li>)}</ul></div>
+    </section>
+  </div>
+
+  <section class="on-dark relative bg-teal pt-10 pb-32 text-white lg:pt-14 lg:pb-60" aria-labelledby="seasons">
+    <div class="wrap">
+      <div class="mb-10 flex flex-wrap items-end justify-between gap-x-14 gap-y-4 lg:mb-14"><h2 id="seasons" class="t-section max-w-[13ch]">The river has a calendar</h2><p class="max-w-[44ch] leading-relaxed text-white/85">A guide to a normal year. The authorities open and close rafting by river level, so the dates move. Ask us before you book travel.</p></div>
+      <Seasons />
+    </div>
+    <Edge fill="var(--color-ivory)" shape="bank" />
+  </section>
+
+  <section class="wrap py-20 lg:py-28" aria-labelledby="places">
+    <h2 id="places" class="t-section">Between adventures</h2>
+    <div class="places mt-12">
+      {places.map((p, i) => { const ph = img(p.photo); return <article class={`p${i}`}>
+        <div class:list={['overflow-clip', i === 0 ? 'mask-ridge' : 'rounded-[var(--radius-panel)]']} data-reveal={i === 0 ? 'up' : 'clip'}><Photo src={ph.src} alt={ph.alt} position={ph.position} sizes="(min-width:1024px) 50vw, 92vw" /></div>
+        <h3 class="t-card mt-6 !text-[clamp(1.5rem,2.5vw,2.1rem)]">{p.name}</h3><p class="mt-3 max-w-[48ch] leading-relaxed text-slate">{p.text}</p>
+      </article>; })}
+    </div>
+  </section>
+
+  <section class="relative bg-stone [--color-ember:#a92d0b] pt-32 pb-12 lg:pt-52 lg:pb-16" aria-labelledby="who">
+    <Edge side="top" fill="var(--color-ivory)" shape="torn" />
+    <div class="wrap">
+      <h2 id="who" class="t-section">Who are you bringing?</h2>
+      <ul class="mt-10 border-t border-ink/25">{people.map((p) => <li class="grid items-center gap-x-12 gap-y-3 border-b border-ink/25 py-8 lg:grid-cols-[1fr_1.5fr_auto]">
+        <h3 class="font-serif text-[clamp(2.6rem,5.6vw,5rem)] leading-none font-extrabold tracking-tight italic">{p.who}</h3>
+        <div><p class="t-lead max-w-[46ch]">{p.text}</p><p class="mt-1 flex flex-wrap gap-x-7">{p.slugs.map((a) => <a class="go" href={`/activities/${a.slug}`}>{a.name}</a>)}</p></div>
+        <a href={p.book} class="btn btn-dark justify-self-start" aria-label={`Plan it for ${p.who.toLowerCase()}`}>Plan it<ArrowRight aria-hidden="true" class="arrow size-5" /></a>
+      </li>)}</ul>
+    </div>
+  </section>
+  <GroupCall title="Not sure where to" script="start?" text="Tell us your dates and what kind of day you like. We suggest a plan and send the price." photo="cta" from="var(--color-stone)" cta="Plan my day" href="/book" />
+</Site>
+<style>
+  .places { display: grid; gap: 3.5rem; }
+  .places article > div { height: 68vw; }
+  @media (min-width: 640px) { .places article > div { height: 26rem; } }
+  @media (min-width: 1024px) {
+    .places { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5rem 3rem; }
+    .p0 { grid-column: 1 / 8; } .p1 { grid-column: 8 / 13; padding-top: 9rem; } .p2 { grid-column: 2 / 7; } .p3 { grid-column: 7 / 13; padding-top: 5rem; }
+    .places .p0 > div { height: 33rem; } .places .p1 > div { height: 24rem; } .places .p3 > div { height: 30rem; }
+  }
+</style>

@@ -1,0 +1,170 @@
+---
+import { ArrowRight, ChevronDown, Phone } from '@lucide/astro';
+import Logo from '@/components/ui/Logo.astro';
+import Photo from '@/components/ui/Photo.astro';
+import MobileNav from './MobileNav.astro';
+import { NAV, isCurrent } from './nav';
+import { listActivities } from '@/server/catalog';
+import { getSetting } from '@/server/settings';
+interface Props { overlay?: boolean; bookHref?: string }
+const { overlay = false, bookHref = '/book' } = Astro.props;
+const [activities, business] = await Promise.all([listActivities(), getSetting('business')]);
+const menu = activities.slice(0, 7);
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+<header class:list={['hd', overlay && 'is-clear']} data-header data-overlay={overlay ? '' : undefined}>
+  <div class="bar">
+    <span class="pill" aria-hidden="true"></span>
+    <a href="/" class="logo"><Logo tone="inherit" /><span class="sr-only"> home</span></a>
+    <nav aria-label="Main" class="nav">
+      <ul data-nav>
+        {NAV.map((n) => (
+          <li class={n.href === '/activities' ? 'has-menu' : undefined} data-menu-root={n.href === '/activities' ? '' : undefined}>
+            <a href={n.href} class="link" aria-current={isCurrent(n.href, path) ? 'page' : undefined}>{n.label}</a>
+            {n.href === '/activities' && menu.length > 0 && (
+              <button type="button" class="chev" aria-expanded="false" aria-controls="activity-menu" aria-label="Show activities" data-menu-button><ChevronDown size={16} stroke-width={2.25} aria-hidden="true" /></button>
+              <div id="activity-menu" class="menu" data-menu>
+                <div class="sheet">
+                  <ul class="names">
+                    {menu.map((a, i) => (
+                      <li><a href={`/activities/${a.slug}`} data-menu-item={i} class:list={['name', i === 0 && 'on']}>
+                        <span class="n">{a.name}</span><span class="t">{a.tagline}</span>
+                      </a></li>
+                    ))}
+                    <li class="all"><a href="/activities" class="go">All activities <ArrowRight size={18} class="arrow" aria-hidden="true" /></a><a href="/book?kind=group" class="go">Plan for a group <ArrowRight size={18} class="arrow" aria-hidden="true" /></a></li>
+                  </ul>
+                  <div class="view" aria-hidden="true">
+                    {menu.map((a, i) => (
+                      <figure class:list={['shot', i === 0 && 'on']} data-menu-shot={i}>
+                        {a.hero && <Photo src={a.hero.src} alt="" position={a.hero.position} sizes="420px" />}
+                        <figcaption>{a.duration && <span>{a.duration}</span>}{a.season && <span>{a.season}</span>}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+        <i class="under" data-under aria-hidden="true"></i>
+      </ul>
+    </nav>
+    <a href={`tel:${business.phone}`} class="tel" aria-label={`Call ${business.phoneLabel}`}><Phone size={19} stroke-width={2} aria-hidden="true" /><span>{business.phoneLabel}</span></a>
+    <a href={bookHref} class="btn btn-primary book">Book Adventure <ArrowRight size={18} class="arrow" aria-hidden="true" /></a>
+    <button type="button" class="burger" aria-label="Open menu" aria-haspopup="dialog" aria-controls="mobile-nav" data-burger><i></i><i></i><i></i></button>
+  </div>
+</header>
+{!overlay && <div class="hd-space" aria-hidden="true"></div>}
+<MobileNav bookHref={bookHref} />
+
+<style>
+  .hd { position: absolute; inset: 0 0 auto; z-index: 50; color: var(--color-ink); --bar: 72px; transition: color .35s; }
+  :global(.js) .hd { position: fixed; }
+  .hd.is-clear { color: #fff; }
+  .hd-space { height: 72px; }
+  .bar { position: relative; display: flex; align-items: center; height: var(--bar); max-width: 1400px; margin-inline: auto; padding-inline: 20px; gap: 12px; }
+  .pill { position: absolute; inset: 6px 8px; z-index: -1; border-radius: 22px; background: var(--color-ivory); box-shadow: 0 0 0 1px rgb(16 28 44 / .09), 0 22px 44px -26px rgb(4 40 41 / .7); transition: opacity .35s, transform .6s var(--ease-out-soft); }
+  .is-clear .pill { opacity: 0; transform: translateY(-14px) scale(1.05, 1.1); }
+  .logo { display: inline-flex; min-height: 44px; align-items: center; font-size: 13.5px; transform-origin: left center; transition: transform .6s var(--ease-out-soft); }
+  .is-clear .logo { transform: scale(1.14); }
+  .nav { display: none; }
+  .tel { display: none; }
+  .book { display: none; }
+  .burger { position: relative; margin-left: auto; margin-right: -4px; width: 48px; height: 48px; }
+  .burger i { position: absolute; left: 11px; width: 26px; height: 2.5px; border-radius: 9px; background: currentColor; transition: transform .4s var(--ease-out-soft); transform-origin: left; }
+  .burger i:nth-child(1) { top: 15px; } .burger i:nth-child(2) { top: 23px; transform: scaleX(.68); background: var(--color-flame); } .burger i:nth-child(3) { top: 31px; }
+  .burger:hover i:nth-child(2) { transform: none; }
+  @media (min-width: 640px) { .book { display: inline-flex; margin-left: auto; min-height: 46px; padding-inline: 18px; font-size: .92rem; } .burger { margin-left: 0; } .bar { padding-inline: 32px; } .pill { inset-inline: 16px; } }
+
+  @media (min-width: 1024px) {
+    .hd { --bar: 88px; } .hd-space { height: 88px; }
+    .pill { inset: 9px 14px; border-radius: 24px; }
+    .burger { display: none; }
+    .bar { gap: 6px; }
+    .nav { display: block; margin-inline: auto; }
+    .nav > ul { position: relative; display: flex; align-items: center; }
+    .has-menu { display: flex; align-items: center; }
+    .link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 9px; font-size: .875rem; font-weight: 700; white-space: nowrap; }
+    .has-menu .link { padding-right: 2px; }
+    .chev { display: grid; place-items: center; width: 26px; height: 44px; }
+    .chev :global(svg) { transition: transform .35s var(--ease-out-soft); }
+    .chev[aria-expanded='true'] :global(svg) { transform: rotate(180deg); }
+    .under { position: absolute; left: 0; bottom: 1px; width: 100px; height: 3px; border-radius: 3px; background: var(--color-flame); transform-origin: left; transform: scaleX(0); transition: transform .5s var(--ease-out-soft), opacity .3s; pointer-events: none; }
+    .tel { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 44px; min-height: 44px; font-size: .9rem; font-weight: 800; white-space: nowrap; }
+    .tel span { display: none; }
+    .book { margin-left: 4px; }
+    .tel:hover { color: var(--color-ember); } .is-clear .tel:hover { color: #ff9b80; }
+
+    .menu { position: absolute; top: 44px; left: 50%; width: min(880px, calc(100vw - 48px)); margin-left: calc(min(880px, 100vw - 48px) / -2); padding-top: 24px; color: var(--color-ink); visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .3s; }
+    .menu.open { visibility: visible; opacity: 1; transition-delay: 0s; }
+    .sheet { display: grid; grid-template-columns: 1fr 400px; border-radius: 28px; background: var(--color-ivory); box-shadow: var(--shadow-lift), 0 0 0 1px rgb(16 28 44 / .06); padding: 22px 40px 22px 26px; clip-path: inset(0 0 40% 0 round 28px); transition: clip-path .5s var(--ease-out-soft); }
+    .menu.open .sheet { clip-path: inset(-80px -80px -80px -80px round 28px); }
+    .names { padding-right: 18px; } .name { position: relative; display: flex; align-items: baseline; gap: 14px; padding: 9px 14px; min-height: 50px; border-radius: 12px; }
+    .name .n { font-family: var(--font-head); font-weight: 700; font-size: 1.38rem; letter-spacing: -.03em; white-space: nowrap; transition: transform .4s var(--ease-out-soft), color .2s; }
+    .name .t { font-size: .84rem; color: var(--color-slate); opacity: 0; transform: translateX(-8px); transition: opacity .3s, transform .4s var(--ease-out-soft); }
+    .name::before { content: ''; position: absolute; left: 0; top: 50%; width: 18px; height: 3px; margin-top: -1px; border-radius: 3px; background: var(--color-flame); transform: scaleX(0); transform-origin: left; transition: transform .4s var(--ease-out-soft); }
+    .name.on::before { transform: none; } .name.on .n { transform: translateX(14px); color: var(--color-ember); } .name.on .t { opacity: 1; transform: translateX(14px); }
+    .all { display: flex; gap: 26px; margin: 10px 14px 0; padding-top: 10px; border-top: 1px solid var(--color-line); font-size: .92rem; }
+    .view { position: relative; min-height: 340px; transform: skewX(-5deg); border-radius: 24px; overflow: clip; background: var(--color-teal); }
+    .shot { position: absolute; inset: 0 -10%; transform: skewX(5deg); clip-path: inset(0 0 0 100%); transition: clip-path 0s .55s; z-index: 0; }
+    .shot.on { clip-path: inset(0); transition: clip-path .55s var(--ease-out-soft); z-index: 1; }
+    .shot :global(img) { position: absolute; inset: 0; }
+    .shot figcaption { position: absolute; inset: auto 0 0; padding: 70px 15% 20px 16%; display: flex; flex-direction: column; color: #fff; font-size: .88rem; font-weight: 700; line-height: 1.5; background: linear-gradient(0deg, rgb(4 24 30 / .85), transparent); }
+  }
+  @media (min-width: 1280px) {
+    .bar { gap: 14px; padding-inline: 40px; } .link { padding-inline: 13px; font-size: .94rem; } .tel span { display: inline; } .book { min-height: 50px; padding-inline: 22px; font-size: .95rem; }
+  }
+</style>
+
+<script>
+  import { onPage, onScrollFrame } from '@/lib/motion-page';
+  // Kept across page views, so the underline slides from the old page to the new one.
+  let last: { x: number; w: number } | null = null;
+  onPage((signal) => {
+    const hd = document.querySelector<HTMLElement>('[data-header]');
+    if (!hd) return;
+    const o = { signal };
+    if (hd.hasAttribute('data-overlay')) onScrollFrame(() => hd.classList.toggle('is-clear', scrollY < 48), signal);
+
+    const list = hd.querySelector<HTMLElement>('[data-nav]')!, under = hd.querySelector<HTMLElement>('[data-under]')!;
+    const links = [...list.querySelectorAll<HTMLElement>('.link')], current = links.find((l) => l.hasAttribute('aria-current'));
+    const place = (el: HTMLElement | undefined, jump = false) => {
+      if (!el) { under.style.opacity = '0'; return; }
+      const a = el.getBoundingClientRect(), pad = parseFloat(getComputedStyle(el).paddingLeft), padR = parseFloat(getComputedStyle(el).paddingRight);
+      const x = a.left - list.getBoundingClientRect().left + pad, w = a.width - pad - padR;
+      if (!w) return;
+      if (jump) under.style.transition = 'none';
+      under.style.opacity = '1'; under.style.transform = `translateX(${x}px) scaleX(${w / 100})`;
+      if (jump) { void under.offsetWidth; under.style.transition = ''; }
+      if (el === current) last = { x, w };
+    };
+    if (last && current) { under.style.transition = 'none'; under.style.transform = `translateX(${last.x}px) scaleX(${last.w / 100})`; void under.offsetWidth; under.style.transition = ''; place(current); } else place(current, true);
+    document.fonts.ready.then(() => { if (!signal.aborted) place(current, true); });
+    links.forEach((l) => { l.addEventListener('pointerenter', () => place(l), o); l.addEventListener('focus', () => place(l), o); l.addEventListener('blur', () => place(current), o); });
+    list.addEventListener('pointerleave', () => place(current), o);
+    addEventListener('resize', () => place(current, true), o);
+
+    const root = hd.querySelector<HTMLElement>('[data-menu-root]'), menu = hd.querySelector<HTMLElement>('[data-menu]'), button = hd.querySelector<HTMLButtonElement>('[data-menu-button]');
+    if (!root || !menu || !button) return;
+    const items = [...menu.querySelectorAll<HTMLElement>('[data-menu-item]')], shots = [...menu.querySelectorAll<HTMLElement>('[data-menu-shot]')];
+    let timer = 0;
+    const open = (v: boolean) => { clearTimeout(timer); menu.classList.toggle('open', v); button.setAttribute('aria-expanded', String(v)); };
+    const show = (i: number) => { items.forEach((x, k) => x.classList.toggle('on', k === i)); shots.forEach((x, k) => x.classList.toggle('on', k === i)); };
+    const mouse = (fn: () => void) => (e: PointerEvent) => { if (e.pointerType === 'mouse') fn(); };
+    root.addEventListener('pointerenter', mouse(() => { clearTimeout(timer); timer = window.setTimeout(() => open(true), 90); }), o);
+    root.addEventListener('pointerleave', mouse(() => { clearTimeout(timer); timer = window.setTimeout(() => open(false), 220); }), o);
+    // A real click after hover must not close what hover just opened.
+    button.addEventListener('click', (e) => open(e.detail > 0 && matchMedia('(hover: hover)').matches ? true : button.getAttribute('aria-expanded') !== 'true'), o);
+    items.forEach((x, i) => { x.addEventListener('pointerenter', () => show(i), o); x.addEventListener('focus', () => show(i), o); });
+    root.addEventListener('focusout', (e) => { if (!root.contains(e.relatedTarget as Node | null)) open(false); }, o);
+    document.addEventListener('pointerdown', (e) => { if (!root.contains(e.target as Node)) open(false); }, o);
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menu.classList.contains('open')) { open(false); button.focus(); return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault(); open(true);
+      const at = items.indexOf(document.activeElement as HTMLElement), to = e.key === 'ArrowDown' ? at + 1 : at < 0 ? items.length - 1 : at - 1;
+      if (to < 0) button.focus(); else items[Math.min(to, items.length - 1)]?.focus();
+    }, o);
+    signal.addEventListener('abort', () => clearTimeout(timer));
+  });
+</script>

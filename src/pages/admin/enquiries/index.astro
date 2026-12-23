@@ -1,0 +1,10 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { can } from '@/server/auth';
+import Enquiries from '@/components/admin/ops/Enquiries';
+import { enquirySubjects } from '@/server/admin/ops';
+const allowed = can(Astro.locals.user, 'enquiries.write');
+if (!allowed) Astro.response.status = 403;
+const activities = allowed ? await enquirySubjects() : null;
+---
+<Admin title="Enquiries" permission="enquiries.write">{activities && <Enquiries client:load activities={activities} />}</Admin>

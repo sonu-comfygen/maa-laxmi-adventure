@@ -1,0 +1,25 @@
+---
+/** Shown only when the CMS has a video. YouTube loads after a click. */
+import { Play } from '@lucide/astro';
+import Photo from '@/components/ui/Photo.astro';
+import type { Img } from '@/server/catalog';
+interface Props { url: string; name: string; poster: Img | null; class?: string }
+const { url, name, poster, class: cls = '' } = Astro.props;
+const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/)?.[1];
+const file = /\.(mp4|webm)(\?|$)/i.test(url);
+---
+{url && <figure class:list={['wrap', cls]}>
+  <div class="relative aspect-video overflow-clip rounded-[var(--radius-panel)] bg-teal-deep">
+    {file ? <video controls playsinline preload="none" poster={poster?.src} class="h-full w-full object-cover" aria-label={`Video of ${name}`}><source src={url} /></video>
+    : <>{poster && <Photo src={poster.src} alt="" position={poster.position} sizes="(min-width:1320px) 1224px, 92vw" />}<a href={url} target="_blank" rel="noopener" data-yt={yt} data-title={`${name} video`} class="absolute inset-0 grid place-items-center bg-teal-deep/30"><span class="btn btn-primary"><Play aria-hidden="true" class="size-5" />Play the video</span></a></>}
+  </div>
+</figure>}
+<script>
+  import { onPage } from '@/lib/motion-page';
+  onPage((signal) => document.querySelectorAll<HTMLAnchorElement>('[data-yt]').forEach((el) => el.addEventListener('click', (e) => {
+    e.preventDefault();
+    const f = document.createElement('iframe');
+    Object.assign(f, { src: `https://www.youtube-nocookie.com/embed/${el.dataset.yt}?autoplay=1`, title: el.dataset.title, allow: 'autoplay; fullscreen; picture-in-picture', className: 'absolute inset-0 h-full w-full border-0' });
+    el.replaceWith(f); f.focus();
+  }, { signal })));
+</script>

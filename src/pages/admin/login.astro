@@ -1,0 +1,22 @@
+---
+import Base from '@/layouts/Base.astro';
+import '@/components/admin/shell/admin.css';
+import Mark from '@/components/admin/shell/Mark.astro';
+import LoginForm from '@/components/admin/shell/LoginForm';
+import { safeNext } from '@/lib/admin-schemas';
+const next = safeNext(Astro.url.searchParams.get('next'));
+if (Astro.locals.user) return Astro.redirect(next);
+---
+<Base title="Staff sign in | Maa Laxmi Adventure" noindex>
+  <main class="admin grid min-h-dvh place-items-center bg-teal-deep px-4 py-10">
+    <div class="w-full max-w-sm">
+      <a href="/" class="mb-6 inline-flex min-h-11 items-center" aria-label="Maa Laxmi Adventure: back to the website"><Mark /></a>
+      <div class="rounded-2xl bg-white p-6 shadow-lift sm:p-8">
+        <h1 class="text-2xl font-extrabold tracking-tight">Staff sign in</h1>
+        <p class="mt-1 mb-6 text-sm text-slate">For the Maa Laxmi Adventure team.</p>
+        <LoginForm client:load next={next} />
+      </div>
+      <p class="mt-5 text-sm text-white/70">Forgot your password? An admin can reset it for you under Users.</p>
+    </div>
+  </main>
+</Base>

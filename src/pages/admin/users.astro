@@ -1,0 +1,8 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { can } from '@/server/auth';
+import Users from '@/components/admin/content/Users';
+const allowed = can(Astro.locals.user, 'users.write');
+if (!allowed) Astro.response.status = 403;
+---
+<Admin title="Users" permission="users.write">{allowed && <Users client:load me={Astro.locals.user!.id} />}</Admin>

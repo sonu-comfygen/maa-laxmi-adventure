@@ -1,0 +1,30 @@
+---
+import Site from '@/layouts/Site.astro';
+import River from '@/components/activity/River.astro';
+import Drop from '@/components/activity/Drop.astro';
+import Swing from '@/components/activity/Swing.astro';
+import Cable from '@/components/activity/Cable.astro';
+import Night from '@/components/activity/Night.astro';
+import Paddle from '@/components/activity/Paddle.astro';
+import Lightbox from '@/components/site/Lightbox.astro';
+import { formProps } from '@/components/site/form-props';
+import type { Layout } from '@/lib/constants';
+import { brandTitle, breadcrumbSchema, faqSchema, serviceSchema } from '@/lib/schema';
+import { listActivities, listPackages, listReviews } from '@/server/catalog';
+import { getSetting } from '@/server/settings';
+
+const { slug } = Astro.params;
+const [activities, packages, reviews, business] = await Promise.all([listActivities(), listPackages(), listReviews({ activity: slug, limit: 5 }), getSetting('business')]);
+const a = activities.find((x) => x.slug === slug);
+if (!a) return Astro.rewrite('/404');
+const Campaign = ({ river: River, drop: Drop, swing: Swing, cable: Cable, night: Night, paddle: Paddle } satisfies Record<Layout, unknown>)[a.layout] ?? River;
+/** Start after this one in the list, so each page suggests something different first. */
+const i = activities.indexOf(a);
+const related = [...activities.slice(i + 1), ...activities.slice(0, i)].slice(0, 4);
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Activities', href: '/activities' }, { label: a.name }];
+---
+<Site title={brandTitle(a.seo.title || `${a.name} in Rishikesh`)} description={a.seo.description || a.summary} image={a.seo.ogImage || `/og/${a.slug}.jpg`} noindex={a.seo.noindex} overlay wa={{ subject: a.name }} bookHref="#book"
+  schema={[serviceSchema(a, business), breadcrumbSchema(crumbs, Astro.url.pathname), ...(a.faqs.length ? [faqSchema(a.faqs)] : [])]}>
+  <div data-lightbox><Campaign a={a} packages={packages.filter((p) => p.activities.some((x) => x.slug === a.slug))} reviews={reviews} related={related} business={business} form={formProps(business, activities, packages)} /></div>
+  <Lightbox />
+</Site>

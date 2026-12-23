@@ -1,0 +1,24 @@
+---
+import Site from '@/layouts/Site.astro';
+import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
+import Faq from '@/components/site/Faq.astro';
+import GroupCall from '@/components/pages/GroupCall.astro';
+import { brandTitle, breadcrumbSchema, faqSchema } from '@/lib/schema';
+import { listActivities } from '@/server/catalog';
+import { getSetting } from '@/server/settings';
+const [general, activities] = await Promise.all([getSetting('faqs'), listActivities()]);
+const groups = [{ id: 'general', title: 'Booking and planning', href: '', faqs: general }, ...activities.map((a) => ({ id: a.slug, title: a.name, href: `/activities/${a.slug}`, faqs: a.faqs }))].filter((g) => g.faqs.length);
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Questions' }];
+---
+<Site title={brandTitle('FAQs: rafting, bungee and camping in Rishikesh')} description="Answers about adventure activities in Rishikesh: rafting season, swimming, weight limits for bungee jumping, what camps include, what to wear and how booking works." schema={[breadcrumbSchema(crumbs, '/faqs'), faqSchema(groups.flatMap((g) => g.faqs))]}>
+  <div class="wrap grid gap-x-20 pt-8 pb-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:pt-14">
+    <header class="lg:sticky lg:top-28 lg:self-start">
+      <Breadcrumbs crumbs={crumbs} />
+      <h1 class="t-section mt-2 !text-[clamp(2.7rem,6vw,5rem)]">Good questions</h1>
+      <p class="t-lead mt-5 max-w-[34ch] text-slate">What people ask before a day out in Rishikesh. Not here? Ask us.</p>
+      <nav aria-label="Topics" class="mt-7 flex flex-wrap gap-2 lg:block">{groups.map((g) => <a href={`#${g.id}`} class="flex min-h-11 items-center font-bold underline-offset-4 hover:underline max-lg:rounded-full max-lg:border max-lg:border-ink/20 max-lg:px-4 max-lg:text-sm">{g.title}</a>)}</nav>
+    </header>
+    <div class="grid gap-16 pt-14 lg:pt-16">{groups.map((g) => <section id={g.id} class="scroll-mt-28" aria-labelledby={`${g.id}-t`}><h2 id={`${g.id}-t`} class="mb-5 font-serif text-[clamp(1.9rem,3.6vw,3rem)] leading-tight font-bold italic">{g.href ? <a href={g.href} class="underline-offset-8 hover:underline">{g.title}</a> : g.title}</h2><Faq faqs={g.faqs} /></section>)}</div>
+  </div>
+  <GroupCall title="Still" script="wondering?" text="Send us the question with your date. We will write back." photo="river" cta="Ask a question" href="/book?kind=general" />
+</Site>

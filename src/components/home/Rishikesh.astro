@@ -1,0 +1,136 @@
+---
+import { Navigation } from '@lucide/astro';
+import Photo from '@/components/ui/Photo.astro';
+import { allPhotos, bySrc } from '../../../scripts/data/images';
+import Edge from '@/components/ui/Edge.astro';
+import { MAP_H, MAP_W, RIVER, place } from './lower-river';
+import type { Business, HomeContent } from '@/lib/settings';
+interface Props { content: HomeContent['rishikesh']; business: Business; next: string }
+const { content, business, next } = Astro.props;
+const photo = bySrc(content.image);
+
+type Side = 'n' | 's' | 'e' | 'w' | 'se';
+type Stop = { id: string; name: string; x: number; y: number; wide: Side; phone: Side; text: string; photo?: string; desk?: boolean };
+const desk = place(business.lat, business.lng);
+/** Upstream to downstream. Coordinates: OpenStreetMap; river distances are the usual rafting ones, as on the rafting page. */
+const stops: Stop[] = [
+  { id: 'kaudiyala', name: 'Kaudiyala', x: 1124, y: 430, wide: 'n', phone: 'w', text: 'Where the full rafting day starts, about 35 km from town by river.' },
+  { id: 'marine-drive', name: 'Marine Drive', x: 939, y: 349, wide: 'w', phone: 'se', text: 'A put-in below Kaudiyala. About 25 km on the water, with bigger rapids early on.' },
+  { id: 'shivpuri', name: 'Shivpuri', x: 778, y: 88, wide: 'n', phone: 's', text: 'The classic start, about 16 km upstream. Most of the famous rapids come after it.' },
+  { id: 'brahmpuri', name: 'Brahmpuri', x: 551, y: 98, wide: 'n', phone: 'e', text: 'The short run, about 9 km. A good first time on the river.' },
+  { id: 'lakshman-jhula', name: 'Lakshman Jhula', x: 480, y: 135, wide: 's', phone: 'e', text: 'Cafes and temples on both banks above town. Ask locally which bridge is open before you plan to cross.' },
+  { id: 'ram-jhula', name: 'Ram Jhula', x: 324, y: 149, wide: 'n', phone: 'e', text: 'The hanging footbridge beside the ashrams, with ghats on both sides of the river.' },
+  ...(desk ? [{ id: 'desk', name: 'Our desk', x: desk.x, y: desk.y, wide: 'w', phone: 'w', desk: true, text: `${business.address}. Come by, or call before you set out.` } satisfies Stop] : []),
+  { id: 'triveni-ghat', name: 'Triveni Ghat', x: 217, y: 255, wide: 's', phone: 'e', text: 'The main ghat in town. Lamps go out on the river here in the evening.', photo: 'rishikesh-ghat' },
+];
+const start = stops.some((s) => s.desk) ? 'desk' : 'shivpuri';
+/** Small drawings on the map: kind, x, y, size. */
+const marks: [string, number, number, number][] = [['hill', 640, 30, 1.25], ['hill', 1010, 250, 1.3], ['hill', 880, 40, 1], ['hill', 640, 250, 1.1], ['pine', 700, 262, 1], ['pine', 725, 276, 0.8], ['pine', 1020, 385, 0.9], ['pine', 410, 40, 1], ['pine', 434, 52, 0.8], ['camp', 850, 210, 1], ['temple', 392, 196, 0.9], ['temple', 150, 480, 1], ['raft', 1010, 487, 1], ['raft', 690, 214, 0.9], ['pine', 90, 170, 0.9]];
+---
+<section class="rishikesh relative overflow-clip bg-white" aria-labelledby="rishikesh-title">
+  <div class="story">
+    <div class="lake mask-lake"><Photo src={content.image} alt={photo?.alt ?? ''} position={photo?.position} sizes="(min-width:1024px) 62vw, 100vw" class="drift" /></div>
+    <div class="telling">
+      <h2 id="rishikesh-title" class="t-section" data-reveal="right"><span class="block font-medium">{content.line1}</span> <span class="block">{content.line2}</span></h2>
+      <p class="t-lead mt-6 max-w-[44ch] text-slate" data-reveal="right">{content.text}</p>
+    </div>
+  </div>
+
+  <div class="wrap map-area" data-map>
+    <div class="info" aria-live="polite">
+      {stops.map((s) => { const p = s.photo ? allPhotos[s.photo] : undefined; return <div class:list={['panel', s.id === start && 'on']} data-panel={s.id}>
+        {p && <div class="thumb mask-pebble"><Photo src={p.src} alt={p.alt} position={p.position} sizes="140px" /></div>}
+        <div><h3 class="t-card">{s.name}</h3><p>{s.text}</p>{s.desk && business.mapsUrl && <a href={business.mapsUrl} target="_blank" rel="noopener" class="go">Open in Google Maps <Navigation class="size-4.5" stroke-width={1.75} aria-hidden="true" /><span class="sr-only">(opens in a new tab)</span></a>}</div>
+      </div>; })}
+    </div>
+    <div class="map">
+      {(['wide', 'tall'] as const).map((kind) => { const tall = kind === 'tall'; return <svg class={kind} viewBox={tall ? `0 0 ${MAP_H} ${MAP_W}` : `0 0 ${MAP_W} ${MAP_H}`} fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g transform={tall ? `matrix(0 -1 1 0 0 ${MAP_W})` : undefined}>
+          <path d={RIVER} stroke="var(--color-teal)" stroke-opacity=".1" stroke-width="62" />
+          <path d={RIVER} stroke="var(--color-teal)" stroke-width="20" />
+          <path d={RIVER} class="flow" stroke="white" stroke-opacity=".75" stroke-width="2.500" stroke-dasharray="16 26" />
+        </g>
+        <g stroke="var(--color-teal)" stroke-width="2.200" class="marks">
+          {marks.map(([k, x, y, z]) => <g transform={`translate(${tall ? y : x} ${tall ? MAP_W - x : y}) scale(${tall ? z * 1.15 : z})`}>
+            {k === 'hill' && <path d="M-62 26C-44 8-34-14-20-20S0 0 8 4 26-8 34-6 56 14 66 26M-26-12c4 8 10 8 12 14M-6 0c2 8-4 12-4 18M34-4c2 8 8 10 8 18" />}
+            {k === 'pine' && <path d="M0-24-10-8h6l-9 13h7l-9 13H15L6 5h7L4-8h6zM0 18v9" />}
+            {k === 'camp' && <path d="M-28 18 0-18 28 18zM0-18l-4-7M0-18l4-7M0-2-10 18h20z" stroke="var(--color-ember)" />}
+            {k === 'temple' && <path d="M-16 22V4h32v18zM-12 4C-10-14-3-18 0-30 3-18 10-14 12 4M0-30v-9l9 4-9 4M-4 22V12h8v10M-22 22h44" />}
+            {k === 'raft' && <path d="M-22 0c3 9 9 11 22 11S19 9 22 0C15 3 9 4 0 4S-15 3-22 0zM-8 4v-7M8 4v-7M-12-2l-8 12M12-2l8 12M-8-6.500a2.500 2.500 0 1 0 0-.1M8-6.500a2.500 2.500 0 1 0 0-.1" stroke="var(--color-ember)" />}
+          </g>)}
+        </g>
+      </svg>; })}
+      <ol>
+        {stops.map((s) => <li style={`--x:${(s.x / MAP_W) * 100}%;--y:${(s.y / MAP_H) * 100}%;--px:${(s.y / MAP_H) * 100}%;--py:${(1 - s.x / MAP_W) * 100}%`}>
+          <button type="button" class:list={['stop', `w-${s.wide}`, `p-${s.phone}`, s.desk && 'desk']} aria-pressed={s.id === start ? 'true' : 'false'} data-stop={s.id}><span class="dot" aria-hidden="true"></span><span class="name">{s.name}</span></button>
+        </li>)}
+      </ol>
+      <span class="north" aria-hidden="true"><svg viewBox="0 0 24 34" width="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M12 2 4 30l8-6 8 6zM12 2v22" /></svg><b>N</b></span>
+    </div>
+    <p class="note">Illustrated map of the Ganga from Kaudiyala down to Rishikesh. Not to scale.</p>
+  </div>
+  <Edge shape="pines" fill={next} />
+</section>
+<script>
+  import { onPage } from '@/lib/motion-page';
+  onPage((signal) => document.querySelectorAll<HTMLElement>('[data-map]').forEach((root) => {
+    const stops = [...root.querySelectorAll<HTMLButtonElement>('[data-stop]')], panels = root.querySelectorAll<HTMLElement>('[data-panel]');
+    stops.forEach((b) => b.addEventListener('click', () => {
+      stops.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      panels.forEach((p) => p.classList.toggle('on', p.dataset.panel === b.dataset.stop));
+    }, { signal }));
+  }));
+</script>
+<style>
+  .story { display: grid; align-items: center; }
+  .lake { overflow: clip; }
+  .map-area { position: relative; padding-bottom: clamp(7rem, 15vw, 14rem); }
+  .map { position: relative; }
+  .map > svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .marks { opacity: 0.55; }
+  @media (prefers-reduced-motion: no-preference) { .flow { animation: flow 2.6s linear infinite; } @keyframes flow { to { stroke-dashoffset: -42; } } }
+  ol li { position: absolute; left: var(--x); top: var(--y); }
+  .stop { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; font-weight: 800; font-size: 1rem; line-height: 1.1; }
+  .stop:focus-visible { outline-offset: 0; }
+  .dot { position: absolute; inset: 11px; border: 4px solid var(--color-teal); border-radius: 50%; background: white; transition: transform 0.4s var(--ease-out-soft), background-color 0.3s; }
+  .stop:hover .dot { transform: scale(1.2); }
+  .stop[aria-pressed='true'] .dot { transform: scale(1.35); border-color: white; background: var(--color-flame); box-shadow: 0 0 0 3px var(--color-ink); }
+  .desk .dot { border-radius: 50% 50% 50% 0; rotate: -45deg; translate: 0 -8px; background: var(--color-flame); border-color: var(--color-ink); }
+  .name { position: absolute; display: flex; min-height: 44px; align-items: center; white-space: nowrap; padding-inline: 6px; }
+  .stop[aria-pressed='true'] .name { text-decoration: underline; text-decoration-color: var(--color-flame); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  .north { position: absolute; display: grid; justify-items: center; font-size: 0.85rem; line-height: 1.3; color: var(--color-teal); }
+  .note { font-size: 0.9rem; color: var(--color-slate); }
+  .panel p { margin-top: 0.4rem; color: var(--color-slate); line-height: 1.55; }
+  .panel + .panel { margin-top: 1.25rem; }
+  .thumb { flex: none; width: 130px; aspect-ratio: 1; overflow: clip; }
+  .panel:has(.thumb) { display: flex; align-items: center; gap: 1.25rem; }
+  :global(.js) .info { display: grid; }
+  :global(.js) .panel { grid-area: 1 / 1; margin-top: 0; align-self: center; }
+  :global(.js) .panel:not(.on) { visibility: hidden; opacity: 0; transform: translateY(10px); }
+  :global(.js) .panel.on { transition: opacity 0.4s, transform 0.5s var(--ease-out-soft); }
+  @media (min-width: 900px) {
+    .story { grid-template-columns: 58fr 42fr; padding-top: clamp(1.5rem, 3vw, 3rem); }
+    .lake { height: clamp(460px, 48vw, 720px); }
+    .telling { padding-right: clamp(2rem, 5vw, 6rem); padding-left: 1.5rem; }
+    .map-area { margin-top: clamp(-5rem, -4vw, -1rem); }
+    .tall { display: none !important; }
+    :global(.js) .info { position: absolute; z-index: 1; left: 29%; top: 47%; width: 35%; }
+    html:not(.js) .info { columns: 2; margin-block: 3rem; }
+    .w-n .name { bottom: 34px; left: 50%; translate: -50%; } .w-s .name { top: 34px; left: 50%; translate: -50%; } .w-e .name { left: 38px; } .w-w .name { right: 38px; }
+    .north { right: 3%; top: 4%; }
+    .note { text-align: right; }
+  }
+  @media (max-width: 899px) {
+    .lake { height: clamp(330px, 96vw, 640px); }
+    .telling { padding: 0.5rem 1.25rem 0; }
+    .map-area { margin-top: 2.5rem; }
+    .wide { display: none !important; }
+    .map { max-width: 460px; margin: 2.5rem auto 0; }
+    ol li { left: var(--px); top: var(--py); }
+    :global(.js) .info { position: sticky; z-index: 3; top: 76px; margin-inline: -1.25rem; border-bottom: 1px solid var(--color-line); background: white; padding: 0.9rem 1.25rem; }
+    .panel p { font-size: 0.95rem; } .thumb { width: 84px; }
+    .p-s .name { top: 30px; right: 0; padding: 0; } .p-e .name { left: 36px; top: 0; } .p-w .name { right: 36px; top: 0; } .p-se .name { left: 30px; top: 16px; }
+    .north { right: 0; top: 40%; } .north svg { rotate: -90deg; }
+    .note { margin-top: 1.5rem; }
+  }
+</style>

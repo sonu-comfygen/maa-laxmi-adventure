@@ -1,0 +1,9 @@
+---
+/** Star row for a real rating. Half stars are clipped, not rounded up. */
+interface Props { value: number; class?: string }
+const { value, class: cls = '' } = Astro.props;
+const d = 'M12 2.6l2.9 5.9 6.500.900-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.900z';
+---
+<span class:list={['inline-flex gap-1', cls]} role="img" aria-label={`${value} out of 5 stars`}>
+  {[0, 1, 2, 3, 4].map((i) => <svg viewBox="0 0 24 24" class="size-[1em]" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" /><path d={d} fill="currentColor" style={`clip-path:inset(0 ${100 - Math.max(0, Math.min(1, value - i)) * 100}% 0 0)`} /></svg>)}
+</span>

@@ -1,0 +1,26 @@
+---
+import LegalPage from '@/components/site/LegalPage.astro';
+import { getSetting } from '@/server/settings';
+const b = await getSetting('business');
+const sections = [{ id: 'request', title: 'Requests and bookings' }, { id: 'price', title: 'Prices and payment' }, { id: 'safety', title: 'Health, age and safety' }, { id: 'weather', title: 'Weather and river' }, { id: 'changes', title: 'Changes and cancellations' }, { id: 'site', title: 'This website' }, { id: 'contact', title: 'Contact' }];
+---
+<LegalPage title="Terms" description={`How requests, prices, safety rules and changes work when you plan an activity with ${b.name}.`} intro="How a request works, and what we need from you before the day." updated="22 December 2026" sections={sections}>
+  <h2 id="request">Requests and bookings</h2>
+  <p>The form on this site sends a request. It is not a booking and does not hold a place. Your activity is booked only when we have confirmed it with you directly.</p>
+  <h2 id="price">Prices and payment</h2>
+  <p>This website takes no payments. We tell you the price, what it includes and how to pay before you decide. If a price is shown on the site, please ask us to confirm it for your date.</p>
+  <h2 id="safety">Health, age and safety</h2>
+  <ul>
+    <li>Rafting, jumping, swinging, ziplining and camping outdoors carry risks that cannot be removed completely.</li>
+    <li>Age, weight and health limits apply and depend on the activity and the site. Tell us honestly about anything that matters before you book.</li>
+    <li>On the day, follow the instructions of the staff in charge. They can refuse or stop an activity if it is unsafe, including when someone has been drinking.</li>
+  </ul>
+  <h2 id="weather">Weather and river</h2>
+  <p>Activities depend on weather, river level and decisions of the authorities. A trip can be moved, shortened or stopped for these reasons. We tell you as early as we can and look for another time with you.</p>
+  <h2 id="changes">Changes and cancellations</h2>
+  <p>The conditions for changes, cancellations and refunds are shared with you before you confirm, because they depend on the activity and the site. Please ask for them if you have not received them.</p>
+  <h2 id="site">This website</h2>
+  <p>We try to keep the information here correct. Distances, durations and seasons are guides. Photos show the type of activity and are not always from the place where yours will happen. See the <a href="/photo-credits">photo credits</a>.</p>
+  <h2 id="contact">Contact</h2>
+  <p>{b.name}, {b.address}. Call <a href={`tel:${b.phone}`}>{b.phoneLabel}</a>.</p>
+</LegalPage>

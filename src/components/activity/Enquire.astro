@@ -1,0 +1,28 @@
+---
+/** The enquiry section, id="book". Header and sticky buttons link here. */
+import { Phone } from '@lucide/astro';
+import EnquiryForm, { type EnquiryFormProps } from '@/components/site/EnquiryForm';
+import Edge from '@/components/ui/Edge.astro';
+import WhatsApp from '@/components/ui/WhatsApp.astro';
+import { waLink } from '@/lib/whatsapp';
+interface Props { title: string; text?: string; subject: string; form: Omit<EnquiryFormProps, 'initial'>; initial: EnquiryFormProps['initial']; ground?: string; /** Colour of the section below. Empty = same ground, no edge. */ next?: string; flip?: boolean; class?: string }
+const { title, text = 'Send your date and the number of people. We reply with availability and the price, then you decide.', subject, form, initial, ground = 'bg-teal text-white on-dark', next = 'var(--color-ivory)', flip = false, class: cls = '' } = Astro.props;
+---
+<section id="book" class:list={['relative scroll-mt-0', ground, cls]} aria-labelledby="book-title">
+  <slot name="edge" />
+  <div class:list={['wrap grid gap-12 pt-[clamp(5rem,10vw,9rem)] lg:gap-20', next ? 'pb-[clamp(8rem,16vw,15rem)]' : 'pb-[clamp(5rem,10vw,9rem)]', flip ? 'lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]']}>
+    <div class:list={['lg:sticky lg:top-32 lg:self-start', flip && 'lg:order-2']}>
+      <h2 id="book-title" class="t-section">{title}</h2>
+      <p class="t-lead mt-5 max-w-[42ch] opacity-90">{text}</p>
+      <div class="mt-7 grid justify-items-start gap-1 border-t border-current/20 pt-5">
+        <a href={`tel:${form.phone}`} class="inline-flex min-h-12 items-center gap-3 text-lg font-extrabold underline-offset-4 hover:underline"><Phone aria-hidden="true" class="size-5" stroke-width={1.75} />{form.phoneLabel}</a>
+        <a href={waLink(form.whatsapp, { subject })} target="_blank" rel="noopener" class="inline-flex min-h-12 items-center gap-3 text-lg font-extrabold underline-offset-4 hover:underline"><WhatsApp />Ask on WhatsApp</a>
+      </div>
+    </div>
+    <div class="rounded-[var(--radius-panel)] bg-white p-5 text-ink shadow-lift sm:p-9">
+      <noscript><p class="mb-6 font-bold">This form needs JavaScript. You can also call us or write to us on WhatsApp.</p></noscript>
+      <EnquiryForm client:visible={{ rootMargin: '400px' }} {...form} initial={initial} />
+    </div>
+  </div>
+  {next && <Edge shape="torn" fill={next} flip />}
+</section>

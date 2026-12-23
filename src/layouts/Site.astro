@@ -1,0 +1,23 @@
+---
+import Base from './Base.astro';
+import Header from '@/components/site/Header.astro';
+import Footer from '@/components/site/Footer.astro';
+import FloatingActions from '@/components/site/FloatingActions.astro';
+import type { ComponentProps } from 'astro/types';
+import type { WaContext } from '@/lib/whatsapp';
+/** overlay: the header is transparent over a dark hero. Without it the header is solid and pushes content down. wa: context for the floating WhatsApp button. bookHref: target of the header and sticky CTA. */
+type Props = ComponentProps<typeof Base> & { overlay?: boolean; wa?: WaContext; bookHref?: string };
+const { overlay = false, wa, bookHref = '/book', ...rest } = Astro.props;
+---
+<Base {...rest}>
+  <slot name="head" slot="head" />
+  <a href="#main" class="btn btn-primary fixed top-2 left-2 z-[100] -translate-y-24 focus:translate-y-0">Skip to content</a>
+  <Header overlay={overlay} bookHref={bookHref} />
+  <main id="main"><slot /></main>
+  <Footer />
+  <FloatingActions wa={wa} bookHref={bookHref} />
+</Base>
+<script>
+  import { initGlide } from '@/lib/glide';
+  initGlide();
+</script>

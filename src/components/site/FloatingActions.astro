@@ -1,0 +1,49 @@
+---
+/** WhatsApp button on larger screens. On phones a bottom bar that shows after the hero and steps aside for forms and the footer. */
+import { CalendarDays, Phone } from '@lucide/astro';
+import WhatsApp from '@/components/ui/WhatsApp.astro';
+import { getSetting } from '@/server/settings';
+import { waLink, type WaContext } from '@/lib/whatsapp';
+interface Props { bookHref?: string; wa?: WaContext }
+const { bookHref = '/book', wa } = Astro.props;
+const business = await getSetting('business');
+const link = waLink(business.whatsapp, wa);
+---
+<a href={link} target="_blank" rel="noopener" class="fab" aria-label="Chat on WhatsApp" data-float><WhatsApp class="size-7 text-teal" /><span aria-hidden="true">Chat on WhatsApp</span></a>
+<nav class="dock" aria-label="Quick actions" data-float>
+  <a href={bookHref} class="main"><CalendarDays size={20} aria-hidden="true" /> Book</a>
+  <a href={link} target="_blank" rel="noopener"><WhatsApp class="size-5 text-lime" /> WhatsApp</a>
+  <a href={`tel:${business.phone}`}><Phone size={19} aria-hidden="true" /> Call</a>
+</nav>
+
+<style>
+  .fab { display: none; }
+  .dock { position: fixed; z-index: 40; inset: auto 10px max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1.15fr 1.25fr .9fr; gap: 4px; padding: 5px; border-radius: 20px; background: var(--color-teal-deep); color: #fff; box-shadow: 0 20px 40px -14px rgb(4 24 30 / .75), 0 0 0 1px rgb(255 255 255 / .12); }
+  .dock a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 15px; font-size: .92rem; font-weight: 800; }
+  .dock .main { background: var(--color-flame); color: var(--color-ink); }
+  [data-float] { transition: transform .5s var(--ease-out-soft), opacity .3s, visibility 0s; }
+  :global(.js) [data-float]:not(.show) { transform: translateY(130%); opacity: 0; visibility: hidden; transition: transform .4s, opacity .3s, visibility 0s .4s; }
+  @media (min-width: 768px) {
+    .dock { display: none; }
+    .fab { position: fixed; z-index: 40; right: 24px; bottom: 24px; display: flex; align-items: center; height: 60px; border-radius: 22px; background: #fff; color: var(--color-ink); box-shadow: var(--shadow-lift), 0 0 0 1px rgb(16 28 44 / .1); padding: 0 16px; transition: background-color .3s; } .fab:hover { background: var(--color-flame); }
+    .fab span { position: absolute; right: calc(100% + 10px); padding: 9px 14px; border-radius: 12px; background: var(--color-teal); color: #fff; font-size: .88rem; font-weight: 700; white-space: nowrap; opacity: 0; transform: translateX(10px); transition: opacity .25s, transform .4s var(--ease-out-soft); pointer-events: none; }
+    .fab:hover span, .fab:focus-visible span { opacity: 1; transform: none; }
+  }
+</style>
+
+<script>
+  import { onPage, onScrollFrame } from '@/lib/motion-page';
+  onPage((signal) => {
+    const bars = document.querySelectorAll<HTMLElement>('[data-float]');
+    if (!bars.length) return;
+    const seen = new Set<Element>();
+    const apply = () => {
+      const past = scrollY > innerHeight * 0.55;
+      bars.forEach((b) => b.classList.toggle('show', past && seen.size === 0));
+    };
+    const io = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); }); apply(); }, { rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('[data-site-footer], main form, [data-hide-dock]').forEach((el) => io.observe(el));
+    onScrollFrame(apply, signal);
+    signal.addEventListener('abort', () => io.disconnect());
+  });
+</script>

@@ -1,0 +1,81 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import Site from '@/layouts/Site.astro';
+import Photo from '@/components/ui/Photo.astro';
+import Edge from '@/components/ui/Edge.astro';
+import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
+import Title from '@/components/activity/Title.astro';
+import HeroActions from '@/components/activity/HeroActions.astro';
+import Enquire from '@/components/activity/Enquire.astro';
+import Includes from '@/components/pages/Includes.astro';
+import { formProps } from '@/components/site/form-props';
+import { inr } from '@/lib/format';
+import { brandTitle, breadcrumbSchema, packageSchema } from '@/lib/schema';
+import { listActivities, listPackages } from '@/server/catalog';
+import { getSetting } from '@/server/settings';
+const [packages, activities, business] = await Promise.all([listPackages(), listActivities(), getSetting('business')]);
+const p = packages.find((x) => x.slug === Astro.params.slug);
+if (!p) return Astro.rewrite('/404');
+const parts = p.activities.flatMap((x) => activities.find((a) => a.slug === x.slug) ?? []);
+const halves = parts.length > 1 ? parts.slice(0, 2).flatMap((a) => a.hero ?? []) : [];
+const others = packages.filter((x) => x.slug !== p.slug);
+const [lead, ...rest] = p.description.split(/\n{2,}/).filter(Boolean);
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Packages', href: '/packages' }, { label: p.name }];
+---
+<Site title={brandTitle(p.seo.title || `${p.name} package in Rishikesh`)} description={p.seo.description || p.summary} image={p.seo.ogImage || `/og/${p.slug}.jpg`} noindex={p.seo.noindex} overlay wa={{ subject: `the ${p.name} package` }} bookHref="#book" schema={[packageSchema(p, business), breadcrumbSchema(crumbs, Astro.url.pathname)]}>
+  <section class="on-dark relative isolate flex min-h-[96svh] flex-col justify-end overflow-clip bg-teal-deep text-white">
+    <div class:list={['absolute inset-0 -z-20', halves.length > 1 && 'halves']}>
+      {(halves.length > 1 ? halves : p.hero ? [p.hero] : []).map((h) => <div><Photo src={h.src} alt={h.alt} position={h.position} eager sizes={halves.length > 1 ? '(min-width:768px) 62vw, 100vw' : '100vw'} /></div>)}
+    </div>
+    <div class="veil absolute inset-0 -z-10"></div><div class="scrim-left absolute inset-0 -z-10 opacity-40 max-md:hidden"></div>
+    <div class="wrap pt-36 pb-[clamp(5.5rem,11vw,9.5rem)]">
+      <Breadcrumbs crumbs={crumbs.slice(1)} tone="light" />
+      <Title name={p.name} class="mt-1" />
+      <div class="mt-10 grid items-end gap-x-14 gap-y-7 lg:grid-cols-[1fr_auto]">
+        <p class="t-lead max-w-[40ch]"><strong class="block sm:text-xl">{p.tagline}</strong>{p.summary}</p>
+        <HeroActions name={`the ${p.name} package`} whatsapp={business.whatsapp} />
+      </div>
+    </div>
+    <Edge fill="var(--color-ivory)" shape="bank" />
+  </section>
+
+  <section class="wrap grid gap-x-20 gap-y-14 pt-14 pb-12 lg:grid-cols-[1.5fr_1fr] lg:pt-20 lg:pb-16">
+    <div>
+      <p class="font-serif text-[clamp(1.55rem,3.1vw,2.7rem)] leading-[1.25] font-semibold italic" data-reveal="up">{lead}</p>
+      {rest.map((t) => <p class="t-lead mt-7 max-w-[52ch] text-slate">{t}</p>)}
+      <dl class="mt-10 flex flex-wrap gap-x-14 gap-y-5 border-t border-ink/20 pt-6">
+        {[['Duration', p.duration], ['Group size', p.groupSize], ['Price', p.pricePaise != null ? inr(p.pricePaise) : 'Price on request']].filter(([, v]) => v).map(([k, v]) => <div><dt class="text-slate">{k}</dt><dd class="mt-1 font-head text-2xl font-bold tracking-tight">{v}</dd></div>)}
+      </dl>
+      <p class="mt-4 max-w-[52ch] text-slate">{p.priceNote || (p.pricePaise == null && 'The price depends on your date and group. We send it before you decide.')}</p>
+    </div>
+    <Includes title="What it includes" items={p.inclusions} not={p.exclusions} level="h2" />
+  </section>
+
+  {parts.length > 0 && <section class="relative bg-stone [--color-ember:#a92d0b] pt-32 pb-20 lg:pt-52 lg:pb-28" aria-labelledby="parts">
+    <Edge side="top" fill="var(--color-ivory)" shape="torn" />
+    <h2 id="parts" class="t-section wrap">What you will do</h2>
+    <ol class="wrap mt-12 grid gap-y-16 lg:gap-y-8">
+      {parts.map((a, i) => { const pic = a.images[0] ?? a.hero; return <li class:list={['grid items-center gap-x-14 gap-y-6 lg:grid-cols-12', i > 0 && 'lg:-mt-6']}>
+        {pic && <a href={`/activities/${a.slug}`} tabindex="-1" aria-hidden="true" class:list={['group block aspect-[4/3] overflow-clip', i % 2 ? 'mask-pebble lg:order-2 lg:col-span-5 lg:col-start-8' : 'rounded-[var(--radius-panel)] lg:col-span-7']}><Photo src={pic.src} alt="" position={pic.position} sizes="(min-width:1024px) 54vw, 92vw" class="transition-transform duration-1000 group-hover:scale-105" /></a>}
+        <div class={i % 2 ? 'lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:pl-[12%]' : 'lg:col-span-5'}>
+          <h3 class="font-serif text-[clamp(2rem,3.8vw,3.4rem)] leading-none font-extrabold italic">{a.name}</h3>
+          <p class="t-lead mt-4 max-w-[38ch]">{a.summary}</p>
+          <p class="mt-3 text-slate">{[a.duration, a.location].filter(Boolean).join(', ')}</p>
+          <a href={`/activities/${a.slug}`} class="go mt-2">What to expect and the rules<ArrowRight aria-hidden="true" class="arrow size-5" /></a>
+        </div>
+      </li>; })}
+    </ol>
+  </section>}
+  <Enquire title={`Ask for ${p.name}`} text="Tell us your date and how many are coming. We check both parts and reply with the plan and the price." subject={`the ${p.name} package`} form={formProps(business, activities, packages)} initial={{ kind: 'package', package: p.slug }}><Edge slot="edge" side="top" fill="var(--color-stone)" shape="bank" /></Enquire>
+  {others.length > 0 && <section class="wrap pt-10 pb-40 lg:pb-56" aria-labelledby="others">
+    <h2 id="others" class="t-section">Other packages</h2>
+    <ul class="mt-8 border-t border-ink/20">{others.map((o) => <li><a href={`/packages/${o.slug}`} class="group grid items-center gap-x-8 gap-y-1 border-b border-ink/20 py-6 sm:grid-cols-[1.2fr_1.4fr_auto]"><span class="t-card !text-[clamp(1.5rem,2.8vw,2.4rem)] transition-transform duration-500 group-hover:translate-x-2">{o.name}</span><span class="text-slate">{o.summary}</span><ArrowRight aria-hidden="true" class="size-6 transition-transform group-hover:translate-x-1 max-sm:hidden" /></a></li>)}</ul>
+  </section>}
+</Site>
+<style>
+  .veil { background: linear-gradient(0deg, rgb(4 30 32 / 0.94) 0%, rgb(4 30 32 / 0.62) 45%, rgb(4 30 32 / 0.08) 72%, rgb(4 30 32 / 0.5) 100%); }
+  .halves > div { position: absolute; inset: 0; }
+  /* Phones stack the two photos along a slope, wider screens put them side by side. */
+  .halves > div:first-child { bottom: 58%; } .halves > div:last-child { top: 30%; clip-path: polygon(0 22%, 100% 0, 100% 100%, 0 100%); }
+  @media (min-width: 768px) { .halves > div:first-child { bottom: 0; right: 40%; } .halves > div:last-child { top: 0; left: 40%; clip-path: polygon(26% 0, 100% 0, 100% 100%, 0 100%); } }
+</style>

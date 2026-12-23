@@ -1,0 +1,87 @@
+---
+/** Reasons beside a tall picture of the place. The picture wipes to the next one as the reading line moves down. */
+import Edge from '@/components/ui/Edge.astro';
+import Photo from '@/components/ui/Photo.astro';
+import WhyArt from './lower-WhyArt.astro';
+import { allPhotos } from '../../../scripts/data/images';
+import type { HomeContent } from '@/lib/settings';
+interface Props { items: HomeContent['why']; next: string }
+const { items, next } = Astro.props;
+/** Real places in and around Rishikesh, never presented as the company's own team or guests. */
+const VIEWS = ['rishikesh-bridge', 'rishikesh-hills', 'river-2', 'rafting-4'].map((k) => allPhotos[k]!);
+---
+{items.length > 0 && <section class="why relative" aria-labelledby="why-title" data-why>
+  <div class="wrap cols">
+    <div class="stage" aria-hidden="true">
+      {items.map((_, i) => { const v = VIEWS[i % VIEWS.length]!; return <div class={i === 0 ? 'scene on' : 'scene'} style={`--z:${i}`}><Photo src={v.src} alt="" position={v.position} sizes="(min-width:1024px) 42vw, 100vw" /></div>; })}
+      <div class="stamp">{items.map((_, i) => <div class={i === 0 ? 'on' : undefined}><WhyArt n={i} /></div>)}</div>
+    </div>
+    <div class="list">
+      <h2 id="why-title" class="t-section" data-reveal="up"><span>Why plan it</span> with us</h2>
+      <ul>
+        {items.map((it, i) => <li class={i === 0 ? 'on' : undefined}>
+          <div class="small" data-art><WhyArt n={i} /></div>
+          <div><h3>{it.title}</h3><p>{it.text}</p></div>
+        </li>)}
+      </ul>
+    </div>
+  </div>
+  <Edge shape="torn" fill={next} />
+</section>}
+<script>
+  import { onPage, onScrollFrame } from '@/lib/motion-page';
+  onPage((signal) => {
+    const root = document.querySelector<HTMLElement>('[data-why]');
+    if (!root) return;
+    const rows = [...root.querySelectorAll<HTMLElement>('li')], scenes = [...root.querySelectorAll<HTMLElement>('.scene')], stamps = [...root.querySelectorAll<HTMLElement>('.stamp > div')];
+    root.classList.add('live');
+    let now = 0;
+    const show = (i: number) => {
+      if (i === now) return;
+      now = i;
+      rows.forEach((el, k) => el.classList.toggle('on', k === i));
+      scenes.forEach((el, k) => el.classList.toggle('on', k <= i));
+      stamps.forEach((el, k) => el.classList.toggle('on', k === i));
+    };
+    // The row nearest the reading line leads; a pointer on a row takes over until the next scroll.
+    onScrollFrame(() => {
+      const line = innerHeight * 0.52;
+      let best = 0, gap = Infinity;
+      rows.forEach((el, i) => { const b = el.getBoundingClientRect(), d = Math.abs(b.top + b.height / 2 - line); if (d < gap) { gap = d; best = i; } });
+      show(best);
+    }, signal);
+    rows.forEach((el, i) => el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(i); }, { signal }));
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -15% 0px' });
+    root.querySelectorAll('.small').forEach((el) => io.observe(el));
+    signal.addEventListener('abort', () => io.disconnect());
+  });
+</script>
+<style>
+  .why { background: var(--color-ivory); padding-block: clamp(2.5rem, 5vw, 5rem) clamp(7rem, 14vw, 13rem); }
+  .cols { display: grid; gap: 2rem 7%; }
+  .t-section span { font-weight: 500; }
+  .stage { position: relative; height: 62vw; margin-inline: -1.25rem; }
+  .scene { position: absolute; inset: 0; overflow: clip; clip-path: inset(100% 0 0 0); z-index: var(--z); transition: clip-path 1s var(--ease-out-soft); } .scene.on { clip-path: inset(0 0 0 0); }
+  .scene :global(img) { transform: scale(1.18); transition: transform 1.6s var(--ease-out-soft); } .scene.on :global(img) { transform: scale(1.02); }
+  .stamp { display: none; }
+  ul { margin-top: 1.5rem; border-top: 1.5px solid var(--color-ink); }
+  li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 1.1rem; align-items: start; border-bottom: 1px solid var(--color-line); padding-block: 1.5rem; }
+  .small { color: var(--color-teal); } .small :global(.art) { --art-ground: var(--color-ivory); stroke-width: 9; }
+  h3 { font-family: var(--font-head); font-weight: 700; font-size: clamp(1.6rem, 3.5vw, 3.1rem); line-height: 1.02; letter-spacing: -.045em; }
+  p { margin-top: .6rem; max-width: 40ch; font-size: 1.05rem; line-height: 1.6; color: var(--color-slate); }
+  @media (max-width: 359px) { li { grid-template-columns: 60px minmax(0, 1fr); gap: .9rem; } h3 { font-size: 1.5rem; } }
+  @media (max-width: 1023px) { .stage { clip-path: polygon(0 0, 100% 7%, 100% 93%, 0 100%); } }
+  @media (min-width: 1024px) {
+    .cols { grid-template-columns: 5.4fr 6.6fr; }
+    .stage { position: sticky; top: 7rem; height: min(78svh, 720px); margin-inline: calc(-1 * max(3rem, (100vw - 1320px) / 2 + 3rem)) 0; }
+    .scene { border-radius: 0 34px 200px 0; }
+    .stamp { display: grid; position: absolute; z-index: 20; right: -3.2rem; bottom: 9%; width: 11.5rem; aspect-ratio: 1; padding: 2.2rem; background: var(--color-flame); color: var(--color-ink); border-radius: 47% 53% 38% 62% / 58% 40% 60% 42%; }
+    .stamp > div { grid-area: 1 / 1; opacity: 0; transform: rotate(-14deg) scale(.8); transition: opacity .3s, transform .7s var(--ease-out-soft); } .stamp > .on { opacity: 1; transform: none; } .stamp :global(.art) { --art-ground: var(--color-flame); stroke-width: 6.5; } .stamp :global(.art *) { stroke: var(--color-ink); }
+    .list { padding-left: 2.2rem; } .small { display: none; }
+    ul { margin-top: clamp(2rem, 4vw, 3.5rem); }
+    li { position: relative; display: block; padding-block: clamp(2rem, 3.4vw, 3.4rem); }
+    h3 { transition: transform .6s var(--ease-out-soft), color .4s; }
+    .live li:not(.on) h3 { color: #5d6b76; } .live li.on h3 { transform: translateX(.35rem); }
+    li::after { content: ''; position: absolute; inset: auto 0 -2px; height: 3px; background: var(--color-flame); transform: scaleX(0); transform-origin: left; transition: transform .9s var(--ease-out-soft); } .live li.on::after { transform: none; }
+  }
+</style>

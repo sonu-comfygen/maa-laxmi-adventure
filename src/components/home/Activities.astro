@@ -1,0 +1,113 @@
+---
+/** Slanted photo cards. Desktop: one card is open and the rest wait as slices (only transform and clip-path move). Phones: a swipe row. */
+import { ArrowLeft, ArrowRight, MapPin, Timer } from '@lucide/astro';
+import Photo from '@/components/ui/Photo.astro';
+import { inr } from '@/lib/format';
+import type { ActivityView } from '@/server/catalog';
+interface Props { activities: ActivityView[] }
+const list = Astro.props.activities.slice(0, 7);
+/** Horizontal focal point, so a slice shows the person and not the sky next to them. */
+const fx = (p?: string) => { const v = parseFloat(p ?? ''); return Number.isFinite(v) && /^\s*[\d.]+%/.test(p ?? '') ? Math.min(80, Math.max(20, v)) : 50; };
+---
+<section id="activities" class="act" aria-labelledby="act-title" data-act>
+  <div class="wrap head">
+    <div data-reveal="up">
+      <p class="eyebrow">Our activities</p>
+      <h2 id="act-title" class="t-section"><span>Choose your</span><br />next adventure</h2>
+    </div>
+    <div class="side">
+      <a href="/activities" class="go">View all activities <ArrowRight size={19} class="arrow" aria-hidden="true" /></a>
+      <div class="btns"><button type="button" class="round" aria-label="Previous activity" data-prev><ArrowLeft size={20} aria-hidden="true" /></button><button type="button" class="round" aria-label="Next activity" data-next><ArrowRight size={20} aria-hidden="true" /></button></div>
+    </div>
+  </div>
+  <div class="wrap hold">
+    <ul class:list={['stage no-bar', list.length > 5 && 'many']} style={`--c:${list.length}`} data-stage>
+      {list.map((a, i) => (
+        <li class:list={['it', i === 0 && 'on', i > 0 && 'after', i % 2 ? 'odd' : 'even']} style={`--i:${i};--fx:${fx(a.hero?.position)}`} data-it>
+          <article class="un">
+            {a.hero && <div class="ph"><Photo src={a.hero.src} alt={a.hero.alt} position={a.hero.position} sizes="(max-width: 1023px) 90vw, 760px" /></div>}
+            <div class="full">
+              <h3><a href={`/activities/${a.slug}`}>{a.name}</a></h3>
+              <p class="tag">{a.summary}</p>
+              <div class="meta">
+                {a.duration && <span><Timer size={17} aria-hidden="true" />{a.duration}</span>}
+                {a.location && <span><MapPin size={17} aria-hidden="true" />{a.location}</span>}
+              </div>
+              <div class="foot"><span class="price">{a.pricePaise != null ? <><small>From</small> {inr(a.pricePaise)}</> : 'Price on request'}</span><span class="view" aria-hidden="true">View Experience <ArrowRight size={18} /></span></div>
+            </div>
+            <div class="mini" aria-hidden="true"><b>{a.name}</b><i><ArrowRight size={18} /></i></div>
+          </article>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .act { position: relative; overflow: clip; background: var(--color-ivory); padding-block: clamp(2.5rem, 5vw, 5rem) clamp(4rem, 7vw, 6.5rem); scroll-margin-top: 0; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; }
+  .head .t-section { margin-top: 10px; } .head .t-section span { font-weight: 500; }
+  .side { display: flex; align-items: center; gap: 24px; } .btns { display: none; gap: 10px; }
+  .hold { padding-inline: 0; margin-top: 26px; }
+  .stage { display: flex; gap: 16px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding: 4px 34px 14px 36px; scroll-padding-inline: 36px; }
+  .it { position: relative; flex: none; width: min(76vw, 330px); height: min(118vw, 470px); scroll-snap-align: start; transform: skewX(-5deg); border-radius: 28px; overflow: clip; background: var(--color-teal); color: #fff; }
+  .un { position: absolute; inset: 0 -14%; transform: skewX(5deg); }
+  .ph { position: absolute; inset: 0; } .ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(4 24 30 / .96), rgb(4 24 30 / .84) 38%, rgb(4 24 30 / .5) 54%, transparent 76%); }
+  .full { position: absolute; inset: auto 0 0; padding: 0 calc(11% + 20px) 22px calc(11% + 22px); }
+  h3 { font-family: var(--font-head); font-weight: 700; font-size: 1.85rem; line-height: 1.02; letter-spacing: -.04em; }
+  h3 a::after { content: ''; position: absolute; inset: 0; z-index: 1; } h3 a:focus-visible { outline: none; } .it:has(a:focus-visible) { box-shadow: 0 0 0 4px var(--color-ivory), 0 0 0 7px var(--color-ember); }
+  .tag { margin-top: 9px; font-size: .95rem; line-height: 1.5; color: rgb(255 255 255 / .92); }
+  .meta { margin-top: 11px; display: flex; flex-wrap: wrap; gap: 5px 18px; font-size: .86rem; font-weight: 600; } .meta span { display: inline-flex; align-items: center; gap: 7px; } .meta :global(svg) { color: #ff9b80; }
+  .foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / .25); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; font-size: .92rem; font-weight: 800; } .price small { font-weight: 600; }
+  .view { display: inline-flex; align-items: center; gap: 8px; color: #ff9b80; } .view :global(svg) { transition: transform .35s var(--ease-out-soft); } .it:hover .view :global(svg) { transform: translateX(5px); }
+  .mini { display: none; }
+
+  @media (min-width: 1024px) {
+    .btns { display: flex; } .head { align-items: center; }
+    .hold { padding-inline: 48px; margin-top: 40px; }
+    .stage { --n: clamp(104px, 9.6vw, 136px); --g: 14px; --w: calc(100% - (var(--c) - 1) * (var(--n) + var(--g))); --e: .75s cubic-bezier(.3, .9, .25, 1); display: block; position: relative; height: clamp(500px, 43vw, 640px); padding: 0; overflow: visible; margin-inline: 14px 10px; }
+    .stage.many { --n: 98px; --g: 10px; }
+    .it { position: absolute; left: calc(var(--i) * (var(--n) + var(--g))); top: 0; width: var(--w); height: 100%; border-radius: 0; background: none; overflow: visible; transform: skewX(-5deg); clip-path: inset(7% calc(100% - var(--n)) 0 0 round 28px); transition: transform var(--e), clip-path var(--e); }
+    .it.odd { clip-path: inset(2% calc(100% - var(--n)) 6% 0 round 28px); }
+    .it.on { clip-path: inset(0 0 0 0 round 34px); }
+    .it.after { transform: translateX(calc(100% - var(--n))) skewX(-5deg); }
+    .it:has(a:focus-visible) { box-shadow: none; } .it:has(a:focus-visible) .view { outline: 3px solid var(--color-flame); outline-offset: 5px; border-radius: 8px; }
+    .un { inset: 0 -6%; }
+    .ph { transition: transform var(--e); transform: translateX(calc(var(--n) / 2 + 5.4% - var(--fx) * 1%)) scale(1.02); }
+    .on .ph { transform: translate(calc(var(--mx, 0) * -10px), calc(var(--my, 0) * -8px)) scale(1.06); }
+    .ph::after { background: linear-gradient(0deg, rgb(4 24 30 / .96), rgb(4 24 30 / .8) 36%, rgb(4 24 30 / .42) 52%, transparent 74%); }
+    .full { width: 100%; padding: 0 calc(6% + 48px) 40px calc(5.4% + 38px); opacity: 0; transform: translateY(26px); transition: opacity .25s, transform .5s; }
+    .on .full { opacity: 1; transform: none; transition: opacity .5s .25s, transform .8s .2s var(--ease-out-soft); }
+    h3 { font-size: clamp(2.7rem, 4.9vw, 4.6rem); line-height: .95; letter-spacing: -.055em; } .tag { max-width: 44ch; margin-top: 16px; font-size: 1.05rem; } .meta { margin-top: 14px; font-size: .94rem; }
+    .foot { margin-top: 20px; padding-top: 16px; font-size: 1rem; }
+    .view { min-height: 46px; padding: 0 20px; border-radius: 14px; background: var(--color-flame); color: var(--color-ink); }
+    .mini { display: flex; position: absolute; left: 5.4%; bottom: 0; width: var(--n); height: 100%; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 0 14px 50px 20px; transition: opacity .3s .3s; }
+    .odd .mini { padding-bottom: 72px; }
+    .it:not(.on) .ph::after { background: linear-gradient(0deg, rgb(4 24 30 / .9), rgb(4 24 30 / .5) 24%, transparent 48%); }
+    .mini b { font-size: clamp(1rem, 1.450vw, 1.300rem); font-weight: 800; line-height: 1.12; letter-spacing: -.02em; } .mini i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--color-ink); }
+    .on .mini { opacity: 0; transition: opacity .15s; }
+  }
+</style>
+
+<script>
+  import { onPage, calm } from '@/lib/motion-page';
+  onPage((signal) => {
+    const root = document.querySelector<HTMLElement>('[data-act]'), stage = root?.querySelector<HTMLElement>('[data-stage]');
+    if (!root || !stage) return;
+    const o = { signal }, items = [...stage.querySelectorAll<HTMLElement>('[data-it]')], wide = matchMedia('(min-width: 1024px)');
+    let at = 0, timer = 0;
+    const show = (i: number) => { at = (i + items.length) % items.length; items.forEach((el, k) => { el.classList.toggle('on', k === at); el.classList.toggle('after', k > at); }); };
+    const move = (d: number) => { if (wide.matches) show(at + d); };
+    root.querySelector('[data-prev]')?.addEventListener('click', () => move(-1), o);
+    root.querySelector('[data-next]')?.addEventListener('click', () => move(1), o);
+    items.forEach((el, i) => {
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(timer); timer = window.setTimeout(() => show(i), 140); }, o);
+      el.addEventListener('pointerleave', () => clearTimeout(timer), o);
+      el.addEventListener('focusin', (e) => { if ((e.target as Element).matches(':focus-visible')) show(i); }, o);
+      // Touch on a wide screen: the first tap opens the slice, the second follows the link.
+      el.addEventListener('click', (e) => { if (wide.matches && i !== at) { e.preventDefault(); show(i); } }, o);
+      if (!calm()) el.addEventListener('pointermove', (e) => { if (!wide.matches || i !== at || e.pointerType !== 'mouse') return; const b = stage.getBoundingClientRect(); el.style.setProperty('--mx', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(2)); el.style.setProperty('--my', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(2)); }, { signal, passive: true });
+    });
+    signal.addEventListener('abort', () => clearTimeout(timer));
+  });
+</script>

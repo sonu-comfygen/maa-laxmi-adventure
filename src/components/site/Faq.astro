@@ -1,0 +1,16 @@
+---
+import { Plus } from '@lucide/astro';
+interface Props { faqs: { q: string; a: string }[]; tone?: 'light' | 'dark'; class?: string; /** Heading level of each question. */ level?: 'h2' | 'h3' }
+const { faqs, tone = 'dark', class: cls = '', level: H = 'h3' } = Astro.props;
+---
+<div class:list={['faq border-t', tone === 'light' ? 'border-white/25' : 'border-ink/20', cls]}>
+  {faqs.map((f) => (
+    <details class:list={['group border-b', tone === 'light' ? 'border-white/25' : 'border-ink/20']}>
+      <summary class="flex min-h-14 list-none items-start justify-between gap-6 py-5 [&::-webkit-details-marker]:hidden">
+        <H class="text-lg leading-snug font-extrabold sm:text-xl">{f.q}</H>
+        <Plus aria-hidden="true" class="mt-1 size-5 shrink-0 transition-transform duration-300 group-open:rotate-45" stroke-width={1.75} />
+      </summary>
+      <p class:list={['max-w-[62ch] pr-10 pb-6 leading-relaxed whitespace-pre-line', tone === 'light' ? 'text-white/85' : 'text-slate']}>{f.a}</p>
+    </details>
+  ))}
+</div>

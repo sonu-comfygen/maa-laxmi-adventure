@@ -1,0 +1,113 @@
+---
+/** Campaign "drop": tall photography, a vertical name, and a depth line that falls with the scroll. */
+import Edge from '@/components/ui/Edge.astro';
+import Photo from '@/components/ui/Photo.astro';
+import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
+import Faq from '@/components/site/Faq.astro';
+import Shot from './Shot.astro';
+import HeroActions from './HeroActions.astro';
+import Price from './Price.astro';
+import Requirements from './Requirements.astro';
+import Reviews from './Reviews.astro';
+import Related from './Related.astro';
+import Enquire from './Enquire.astro';
+import Video from './Video.astro';
+import { allFacts, paragraphs, type CampaignProps } from './parts';
+type Props = CampaignProps;
+const { a, packages, reviews, related, business, form } = Astro.props;
+const [first, ...tail] = a.name.split(' ');
+const body = paragraphs(a.description);
+const [p1, p2, ...more] = a.images;
+---
+<section class="hero on-dark relative isolate bg-teal-deep text-white">
+  <div class="photo overflow-clip">{a.hero && <Photo src={a.hero.src} alt={a.hero.alt} position={a.hero.position} eager sizes="(min-width:1024px) 48vw, 100vw" />}<span class="shade"></span></div>
+  <div class="wrap grid-hero">
+    <h1 class="name" style={`--len:${first!.length}`}><span class="v">{first}</span>{tail.length > 0 && <> <span class="t-script h">{tail.join(' ')}</span></>}<span class="sr-only"> in Rishikesh</span></h1>
+    <div class="copy">
+      <Breadcrumbs crumbs={[{ label: 'Activities', href: '/activities' }, { label: a.name }]} tone="light" />
+      <p class="mt-2 font-serif text-[clamp(1.7rem,2.9vw,2.6rem)] leading-tight font-bold italic">{a.tagline}</p>
+      <p class="t-lead mt-4 max-w-[34ch] text-white/90">{a.summary}</p>
+      <HeroActions name={a.name} whatsapp={business.whatsapp} class="mt-7" />
+    </div>
+  </div>
+</section>
+
+<div class="fall relative" data-fall>
+  <div class="rail" aria-hidden="true"><i class="track"></i><i class="cord" data-cord></i><span class="marker" data-marker><svg viewBox="0 0 24 34" class="h-9 w-6"><path d="M12 33V21M12 21 5 9M12 21l7-12M5 9 2 3M19 9l3-6M12 21a3.600 3.600 0 1 0 0 7.200 3.600 3.600 0 0 0 0-7.200Z" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" /></svg></span></div>
+
+  <section class="stage pt-20 lg:pt-28 lg:pb-32">
+    <h2 class="t-section">The edge</h2>
+    <p class="mt-8 max-w-[20em] font-head text-[clamp(1.45rem,2.7vw,2.3rem)] leading-[1.25] font-medium tracking-tight" data-reveal="up">{body[0]}</p>
+    {body.slice(1).map((p) => <p class="t-lead mt-7 max-w-[46ch] text-slate">{p}</p>)}
+  </section>
+
+  <section class="stage py-20 lg:py-28">
+    <h2 class="t-section">The fall</h2>
+    <ul class="stair mt-10">{a.highlights.map((h, i) => <li style={`--n:${i}`} data-reveal="up"><span>{h}</span></li>)}</ul>
+  </section>
+
+  <section class="stage grid items-end gap-6 py-12 sm:grid-cols-[1.3fr_1fr] lg:gap-10 lg:py-20">
+    <h2 class="t-section sm:col-span-2">The rebound</h2>
+    {p1 && <div class="aspect-[3/4] overflow-clip rounded-[var(--radius-panel)] sm:aspect-[4/5]" data-reveal="clip"><Shot img={p1} sizes="(min-width:1024px) 44vw, 86vw" class="drift" /></div>}
+    <div class="grid gap-8 sm:pb-16">
+      <dl>{allFacts(a).map((f) => <div class="border-t border-ink/20 py-3.5"><dt class="text-sm text-slate">{f.label}</dt><dd class="text-lg font-extrabold">{f.value}</dd></div>)}</dl>
+      {p2 && <div class="aspect-[4/5] overflow-clip rounded-[var(--radius-card)] max-sm:hidden" data-reveal="clip"><Shot img={p2} sizes="30vw" /></div>}
+    </div>
+  </section>
+
+  <section class="stage grid gap-x-20 gap-y-16 py-20 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:py-28">
+    <Requirements title="Back on the ground: the rules" items={a.requirements} />
+    <Price a={a} packages={packages} />
+  </section>
+</div>
+<Video url={a.videoUrl} name={a.name} poster={a.hero} class="pb-24" />
+{more.length > 0 && <div class="wrap grid gap-6 pb-24 sm:grid-cols-2">{more.map((m) => <div class="aspect-[4/5] overflow-clip rounded-[var(--radius-panel)]"><Shot img={m} sizes="(min-width:640px) 46vw, 90vw" /></div>)}</div>}
+
+<Enquire title="Ready to look over the edge?" text="Send a date and, if you like, the weight of each jumper. We check the site rules and come back with slots and the price." subject={a.name} form={form} initial={{ kind: 'activity', activity: a.slug, participants: 1 }} ground="bg-ink text-white on-dark" flip><Edge slot="edge" side="top" fill="var(--color-ivory)" shape="torn" /></Enquire>
+<Reviews reviews={reviews} />
+{a.faqs.length > 0 && <section class="wrap pt-24"><h2 class="t-section">Questions from the platform</h2><Faq faqs={a.faqs} class="mt-10 lg:ml-[25%]" /></section>}
+<Related items={related} title="Still on your feet?" />
+
+<script>
+  import { calm, onPage, onScrollFrame } from '@/lib/motion-page';
+  onPage((signal) => {
+    const box = document.querySelector<HTMLElement>('[data-fall]'), marker = box?.querySelector<HTMLElement>('[data-marker]'), cord = box?.querySelector<HTMLElement>('[data-cord]');
+    if (!box || !marker || !cord || calm()) return;
+    onScrollFrame(() => {
+      const r = box.getBoundingClientRect(), y = Math.min(r.height - 40, Math.max(0, innerHeight * 0.52 - r.top));
+      marker.style.transform = `translate(-50%, ${y}px)`; cord.style.transform = `scaleY(${y / r.height})`;
+    }, signal);
+  });
+</script>
+<style>
+  .name { font-family: var(--font-serif); font-style: italic; font-weight: 800; letter-spacing: -0.03em; line-height: 0.8; }
+  .v { writing-mode: vertical-rl; font-size: min(calc(82svh / (var(--len) * 0.56)), 15rem); }
+  .h { position: absolute; font-size: clamp(3.5rem, 8vw, 7.5rem); line-height: 1; rotate: -4deg; }
+  .photo { position: absolute; }
+  .shade { position: absolute; inset: 0; }
+  @media (max-width: 1023px) {
+    .photo { inset: 0; z-index: -1; }
+    .shade { background: linear-gradient(0deg, rgb(4 28 30 / 0.94) 0%, rgb(4 28 30 / 0.74) 38%, rgb(4 28 30 / 0.12) 66%, rgb(4 28 30 / 0.5) 100%); }
+    .grid-hero { display: flex; min-height: 100svh; flex-direction: column; justify-content: flex-end; padding-top: 6rem; padding-bottom: 2.25rem; }
+    .name { position: relative; margin-bottom: 1.5rem; }
+    .v { font-size: min(calc(45svh / (var(--len) * 0.56)), 9.5rem); margin-left: -0.12em; }
+    .h { bottom: 4%; left: min(5rem, 22vw); font-size: clamp(3rem, 15vw, 6rem); }
+  }
+  @media (min-width: 1024px) {
+    .photo { z-index: 0; top: 0; right: 0; width: 45vw; height: 122svh; border-bottom-left-radius: 46px; }
+    .shade { background: linear-gradient(180deg, rgb(4 40 41 / 0.6), transparent 26%); }
+    .grid-hero { display: grid; grid-template-columns: auto minmax(0, 24rem); justify-content: start; align-items: end; gap: clamp(1.5rem, 4vw, 4rem); min-height: max(100svh, 640px); padding-top: 6.5rem; padding-bottom: 3.5rem; }
+    .h { top: 24svh; left: clamp(15rem, 31vw, 31rem); z-index: 2; }
+    .copy { position: relative; z-index: 2; }
+  }
+  .stage { width: 100%; max-width: 1320px; margin-inline: auto; padding-left: 4.25rem; padding-right: 1.25rem; }
+  .rail { position: absolute; top: 0; bottom: 0; left: 1.75rem; width: 0; z-index: 1; }
+  .track, .cord { position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; }
+  .track { background: repeating-linear-gradient(180deg, rgb(16 28 44 / 0.35) 0 2px, transparent 2px 24px); width: 12px; }
+  .cord { background: var(--color-flame); width: 3px; transform-origin: top; transform: scaleY(0); }
+  .marker { position: absolute; top: 0; left: 0; transform: translate(-50%, 0); color: var(--color-ink); background: var(--color-flame); border-radius: 999px; padding: 6px 9px; }
+  .stair { display: grid; gap: 1.5rem; }
+  .stair span { display: block; font-family: var(--font-serif); font-style: italic; font-weight: 700; font-size: clamp(1.6rem, 4vw, 3.4rem); line-height: 1.08; letter-spacing: -0.015em; max-width: 17em; }
+  @media (min-width: 640px) { .stair li { padding-left: calc(var(--n) * 6.5%); } .stage { padding-left: 6rem; padding-right: 2rem; } .rail { left: 3rem; } }
+  @media (min-width: 1024px) { .stage { padding-left: 12rem; padding-right: 3rem; } .rail { left: max(6rem, calc((100vw - 1320px) / 2 + 6rem)); } .stage:first-of-type { padding-right: 48vw; } .stage:first-of-type { min-height: 60svh; } }
+</style>

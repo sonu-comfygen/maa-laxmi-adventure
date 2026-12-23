@@ -1,0 +1,110 @@
+---
+/**
+ * One lightbox per page. Put `data-lightbox` on a container and links inside it:
+ * <a data-lb href="/images/x.webp" data-caption="" data-credit="" data-credit-url="" data-video="">. Without JS the link opens the photo itself.
+ * Hidden links (a filtered gallery) are skipped. Clips: .mp4/.webm files and YouTube links.
+ */
+import { ArrowLeft, ArrowRight, X } from '@lucide/astro';
+---
+<dialog class="lb on-dark" aria-label="Photo viewer" data-lb-dialog>
+  <div class="bar"><p class="tabular-nums font-bold" data-lb-count></p><button type="button" class="ctl" data-lb-close aria-label="Close"><X class="size-6" stroke-width={1.75} aria-hidden="true" /></button></div>
+  <div class="view" data-lb-view></div>
+  <div class="foot">
+    <p class="cap" aria-live="polite"><span class="block font-semibold" data-lb-caption></span><a class="credit" target="_blank" rel="noopener" data-lb-credit></a></p>
+    <div class="flex gap-2" data-lb-nav><button type="button" class="ctl" data-lb-prev aria-label="Previous"><ArrowLeft class="size-6" stroke-width={1.75} aria-hidden="true" /></button><button type="button" class="ctl" data-lb-next aria-label="Next"><ArrowRight class="size-6" stroke-width={1.75} aria-hidden="true" /></button></div>
+  </div>
+</dialog>
+<script>
+  import { calm, onPage } from '@/lib/motion-page';
+  const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const youtube = (url: string) => url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/)?.[1];
+  onPage((signal) => {
+    const box = document.querySelector<HTMLDialogElement>('[data-lb-dialog]');
+    if (!box) return;
+    const $ = <T extends HTMLElement>(s: string) => box.querySelector<T>(s)!;
+    const view = $('[data-lb-view]'), credit = $<HTMLAnchorElement>('[data-lb-credit]');
+    let set: HTMLAnchorElement[] = [], at = 0, opener: HTMLElement | null = null;
+
+    const build = (a: HTMLAnchorElement): HTMLElement => {
+      const clip = a.dataset.video, id = clip && youtube(clip), alt = a.querySelector('img')?.alt || a.dataset.caption || '';
+      if (id) return Object.assign(document.createElement('iframe'), { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`, title: alt || 'Video', allow: 'autoplay; encrypted-media; fullscreen', allowFullscreen: true });
+      if (clip) return Object.assign(document.createElement('video'), { src: clip, poster: a.dataset.poster ?? '', controls: true, autoplay: !calm(), playsInline: true, loop: true });
+      const small = a.querySelector('img');
+      const img = Object.assign(document.createElement('img'), { alt, draggable: false, decoding: 'async' });
+      if (small?.srcset) { img.sizes = '100vw'; img.srcset = small.srcset; }
+      img.src = a.href;
+      return img;
+    };
+    const show = (i: number, dir = 0) => {
+      at = (i + set.length) % set.length;
+      const a = set[at], el = build(a);
+      view.replaceChildren(el);
+      if (!calm()) el.animate(dir ? [{ opacity: 0, transform: `translateX(${dir * 70}px)` }, { opacity: 1, transform: 'none' }] : [{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
+      $('[data-lb-count]').textContent = `${at + 1} of ${set.length}`;
+      $('[data-lb-caption]').textContent = a.dataset.caption || '';
+      credit.hidden = !a.dataset.credit;
+      credit.textContent = a.dataset.credit ? `Photo: ${a.dataset.credit}` : '';
+      if (a.dataset.creditUrl) credit.href = a.dataset.creditUrl; else credit.removeAttribute('href');
+      for (const n of [at + 1, at - 1]) { const b = set[(n + set.length) % set.length]; if (b && !b.dataset.video && set.length > 1) { const p = new Image(), t = b.querySelector('img'); if (t?.srcset) { p.sizes = '100vw'; p.srcset = t.srcset; } else p.src = b.href; } }
+    };
+    const go = (d: number) => { if (set.length > 1) show(at + d, d); };
+
+    document.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest?.<HTMLAnchorElement>('[data-lightbox] a[data-lb]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      set = [...a.closest('[data-lightbox]')!.querySelectorAll<HTMLAnchorElement>('a[data-lb]')].filter((x) => x.offsetParent !== null);
+      opener = a;
+      $('[data-lb-nav]').hidden = set.length < 2;
+      box.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      show(set.indexOf(a));
+    }, { signal, capture: true });
+    box.addEventListener('close', () => { view.replaceChildren(); document.documentElement.style.overflow = ''; (set[at] ?? opener)?.focus(); }, { signal });
+    $('[data-lb-close]').addEventListener('click', () => box.close(), { signal });
+    $('[data-lb-prev]').addEventListener('click', () => go(-1), { signal });
+    $('[data-lb-next]').addEventListener('click', () => go(1), { signal });
+    box.addEventListener('keydown', (e) => {
+      if ((e.target as Element).tagName === 'VIDEO') return;
+      if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1);
+    }, { signal });
+
+    // Swipe sideways to move, down to close, tap beside the photo to close.
+    let sx = 0, sy = 0, id = -1, moved = false;
+    view.addEventListener('pointerdown', (e) => { if ((e.target as Element).tagName === 'VIDEO' || !e.isPrimary) return; id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false; view.setPointerCapture(id); }, { signal });
+    view.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = Math.max(0, e.clientY - sy);
+      if (Math.hypot(dx, dy) > 8) moved = true;
+      const el = view.firstElementChild as HTMLElement | null;
+      if (el && moved) el.style.transform = Math.abs(dx) > dy ? `translateX(${dx}px)` : `translateY(${dy}px)`;
+    }, { signal });
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      const dx = e.clientX - sx, dy = e.clientY - sy, el = view.firstElementChild as HTMLElement | null;
+      if (e.type === 'pointerup' && moved && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) && set.length > 1) return go(dx < 0 ? 1 : -1);
+      if (e.type === 'pointerup' && moved && dy > 90 && dy > Math.abs(dx)) return box.close();
+      if (el) { if (moved && !calm()) el.animate([{ transform: el.style.transform }, { transform: 'none' }], { duration: 300, easing: EASE }); el.style.transform = ''; }
+      if (e.type === 'pointerup' && !moved && el) { const r = el.getBoundingClientRect(); if (sx < r.left || sx > r.right || sy < r.top || sy > r.bottom) box.close(); }
+    };
+    view.addEventListener('pointerup', up, { signal });
+    view.addEventListener('pointercancel', up, { signal });
+    signal.addEventListener('abort', () => { if (box.open) box.close(); document.documentElement.style.overflow = ''; });
+  });
+</script>
+<style>
+  .lb { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; background: rgb(4 24 30 / 0.97); color: white; padding: max(0.75rem, env(safe-area-inset-top)) clamp(0.75rem, 3vw, 2rem) max(0.75rem, env(safe-area-inset-bottom)); }
+  .lb[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.75rem; }
+  .lb::backdrop { background: rgb(4 24 30 / 0.9); }
+  @media (prefers-reduced-motion: no-preference) { .lb[open] { animation: lb-in 0.3s; } @keyframes lb-in { from { opacity: 0; } } }
+  .bar, .foot { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; }
+  .view { display: grid; min-width: 0; min-height: 0; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); touch-action: none; overflow: clip; }
+  .view :global(img), .view :global(video) { max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain; user-select: none; }
+  .view :global(iframe) { width: min(100%, 1200px); aspect-ratio: 16 / 9; border: 0; border-radius: 14px; }
+  .ctl { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border: 1px solid rgb(255 255 255 / 0.45); border-radius: 50%; transition: background-color 0.25s, color 0.25s, border-color 0.25s; }
+  .ctl:hover { border-color: var(--color-flame); background: var(--color-flame); color: var(--color-ink); }
+  .cap { min-height: 3.4rem; max-width: 60ch; line-height: 1.4; }
+  .credit { display: inline-block; padding-block: 0.3rem; font-size: 0.875rem; color: rgb(255 255 255 / 0.75); }
+  .credit[href] { text-decoration: underline; text-underline-offset: 3px; }
+</style>

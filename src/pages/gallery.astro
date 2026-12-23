@@ -1,0 +1,46 @@
+---
+import { Play } from '@lucide/astro';
+import Site from '@/layouts/Site.astro';
+import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
+import Lightbox from '@/components/site/Lightbox.astro';
+import GroupCall from '@/components/pages/GroupCall.astro';
+import { GALLERY_CATEGORIES, GALLERY_LABEL } from '@/lib/constants';
+import { brandTitle, breadcrumbSchema } from '@/lib/schema';
+import { listGallery } from '@/server/catalog';
+import { bySrc } from '../../scripts/data/images';
+const all = await listGallery();
+const types = GALLERY_CATEGORIES.filter((c) => all.some((g) => g.category === c));
+const type = types.find((t) => t === Astro.url.searchParams.get('type'));
+const items = type ? all.filter((g) => g.category === type) : all;
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Gallery' }];
+/** Seeded photos have known sizes. An uploaded one takes its own shape once loaded. */
+const size = (src: string) => { const p = bySrc(src); return p ? { width: p.width, height: p.height } : {}; };
+const set = (src: string) => (/^\/(images|uploads)\/.+\.webp$/.test(src) ? `${src.replace(/\.webp$/, '-640.webp')} 640w, ${src.replace(/\.webp$/, '-1200.webp')} 1200w` : undefined);
+---
+<Site title={brandTitle('Gallery: adventure sports and the Ganga in Rishikesh')} description="Photos of adventure sports and places in Rishikesh: rafting on the Ganga, bungee, giant swing, zipline, camp nights and the evening aarti." schema={[breadcrumbSchema(crumbs, '/gallery')]}>
+  <header class="wrap grid items-end gap-x-14 gap-y-6 pt-8 lg:grid-cols-[1.8fr_1fr] lg:pt-14">
+    <div><Breadcrumbs crumbs={crumbs} /><h1 class="t-campaign mt-2 !text-[clamp(3rem,8.6vw,8rem)]">Water, air and <span class="t-script !text-ember inline-block -rotate-3">firelight</span><span class="sr-only">: photos of adventure in Rishikesh</span></h1></div>
+    <p class="t-lead max-w-[38ch] text-slate lg:pb-3">Licensed pictures of the activities and of Rishikesh. Not every photo was taken here. Open one to see its caption and photographer. <a class="font-bold text-ember underline underline-offset-4" href="/photo-credits">Photo credits</a></p>
+  </header>
+  <div id="photos" class="wrap scroll-mt-20 pt-10 pb-28">
+    {types.length > 1 && <nav aria-label="Filter photos" class="mb-8 flex flex-wrap gap-2">
+      <a class="chip" href="/gallery#photos" aria-current={!type ? 'true' : undefined}>All</a>
+      {types.map((t) => <a class="chip" href={`/gallery?type=${t}#photos`} aria-current={type === t ? 'true' : undefined}>{GALLERY_LABEL[t]}</a>)}
+    </nav>}
+    {items.length ? <ul class="masonry" data-lightbox>
+      {items.map((g, i) => <li data-reveal={i > 2 ? 'up' : undefined}><a data-lb href={g.src} data-caption={g.alt} data-credit={g.credit} data-credit-url={g.creditUrl} data-video={g.videoUrl || undefined} data-poster={g.src} class="group relative block overflow-clip rounded-[var(--radius-card)] bg-stone">
+        <img src={g.src} srcset={set(g.src)} sizes="(min-width:1024px) 400px, (min-width:640px) 46vw, 92vw" alt={g.alt || GALLERY_LABEL[g.category]} {...size(g.src)} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" class:list={['block h-auto w-full transition-transform duration-700 group-hover:scale-[1.04]', i % 5 === 1 && 'tall']} />
+        {g.videoUrl && <span class="btn btn-primary absolute bottom-4 left-4"><Play aria-hidden="true" class="size-5" />Play</span>}
+      </a></li>)}
+    </ul> : <p class="t-lead py-16">No photos here yet.</p>}
+  </div>
+  <Lightbox />
+  <GroupCall title="Now put yourself in the" script="picture" text="Pick an activity and a date. We reply with availability and the price." photo="campaign" cta="Choose an activity" href="/activities" />
+</Site>
+<style>
+  .masonry { columns: 1; column-gap: 1rem; }
+  .masonry li { break-inside: avoid; margin-bottom: 1rem; }
+  .tall { aspect-ratio: 4 / 5; object-fit: cover; }
+  @media (min-width: 640px) { .masonry { columns: 2; } }
+  @media (min-width: 1024px) { .masonry { columns: 3; column-gap: 1.5rem; } .masonry li { margin-bottom: 1.5rem; } }
+</style>

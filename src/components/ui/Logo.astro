@@ -1,0 +1,10 @@
+---
+/** Wordmark. `tone` light = for dark grounds, inherit = follows the parent's text colour. */
+interface Props { tone?: 'light' | 'dark' | 'inherit'; class?: string }
+const { tone = 'dark', class: cls = '' } = Astro.props;
+---
+<span class:list={['inline-flex flex-col leading-none', tone === 'light' && 'text-white', tone === 'dark' && 'text-ink', cls]}>
+  <svg viewBox="0 0 124 36" class="-mb-[0.12em] ml-[1.45em] h-[1.3em] w-auto self-start" fill="var(--color-flame)" aria-hidden="true"><path d="M1 34C13 27 21 17 31 9c2-1.600 4-1.500 5.600.3L45 19C53 12 60 5 66 1.600c2-1.100 4-1 5.600.5L92 21l7-5c2-1.300 3.600-1.200 5.300.2L123 33c-9-4-15-8-21-12l-7 6c-2 1.500-3.700 1.400-5.300-.1L69 9c-7 5-13 11-20.500 18.500-1.700 1.600-3.600 1.500-5-.2L33 16C24 23 14 31 1 34Z" /><path d="M66.500 8.500c2 6 1.500 10-1.500 15 4-2 7-2 11 1.500-2-6-4.500-11-9.500-16.500ZM32.500 15c1.500 4.500 1 8-1.500 12 3.500-1.700 6-1.500 9 1-1.500-5-3.500-9-7.500-13Z" /></svg>
+  <span class="font-sans text-[1.34em] font-extrabold italic tracking-[-0.05em] [word-spacing:0.1em] whitespace-nowrap">Maa Laxmi</span>{' '}
+  <span class="mt-[0.1em] ml-[2.05em] font-sans text-[0.92em] font-extrabold italic tracking-[-0.03em]">Adventure</span>
+</span>

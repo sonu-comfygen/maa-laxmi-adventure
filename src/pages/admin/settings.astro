@@ -1,0 +1,10 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { can } from '@/server/auth';
+import { BusinessForm } from '@/components/admin/content/SettingsForms';
+import { readForEdit } from '@/server/admin/content-settings';
+const allowed = can(Astro.locals.user, 'settings.write');
+if (!allowed) Astro.response.status = 403;
+const initial = allowed ? await readForEdit('business') : null;
+---
+<Admin title="Business settings" permission="settings.write">{initial && <BusinessForm client:load initial={initial} />}</Admin>

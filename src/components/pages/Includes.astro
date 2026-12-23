@@ -1,0 +1,10 @@
+---
+import { Check, X } from '@lucide/astro';
+interface Props { title: string; items: string[]; not?: string[]; level?: 'h2' | 'h3'; class?: string }
+const { title, items, not = [], level: H = 'h3', class: cls = '' } = Astro.props;
+---
+{items.length > 0 && <div class={cls}>
+  <H class="t-card">{title}</H>
+  <ul class="mt-4 border-t border-ink/20">{items.map((t) => <li class="flex gap-3 border-b border-ink/20 py-3.5 leading-snug font-semibold"><Check aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-ember" stroke-width={1.75} />{t}</li>)}</ul>
+  {not.length > 0 && <><H class="mt-8 font-extrabold">Not included</H><ul class="mt-3">{not.map((t) => <li class="flex gap-3 py-1.5 text-slate"><X aria-hidden="true" class="mt-0.5 size-5 shrink-0" stroke-width={1.75} />{t}</li>)}</ul></>}
+</div>}

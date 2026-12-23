@@ -1,0 +1,10 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { can } from '@/server/auth';
+import { FaqsForm } from '@/components/admin/content/SettingsForms';
+import { readForEdit } from '@/server/admin/content-settings';
+const allowed = can(Astro.locals.user, 'content.write');
+if (!allowed) Astro.response.status = 403;
+const initial = allowed ? await readForEdit('faqs') : null;
+---
+<Admin title="FAQs" permission="content.write">{initial && <FaqsForm client:load initial={initial} />}</Admin>

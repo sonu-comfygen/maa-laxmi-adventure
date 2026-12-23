@@ -1,0 +1,27 @@
+@reference '../../../styles/global.css';
+@layer components {
+  /* Cool lines here; the public site uses warm ones. */
+  .admin { --color-line: #d9e2e2; @apply font-sans text-ink; }
+  .admin :is(h1, h2, h3) { text-wrap: pretty; }
+  .apanel { @apply rounded-xl border border-line bg-white; box-shadow: 0 1px 2px rgb(4 40 41 / 0.05); }
+  .afield { @apply block min-h-11 w-full rounded-lg border border-[#82969a] bg-white px-3 py-2 text-base text-ink placeholder:text-[#66747c] sm:text-sm; }
+  .afield:focus { @apply border-teal; outline: 2px solid #0f8f86; outline-offset: 0; }
+  .afield[aria-invalid='true'] { @apply border-red-700; }
+  .afield:disabled, .afield[readonly] { @apply bg-[#edf2f2] text-slate; }
+  textarea.afield { @apply leading-relaxed; }
+  .abtn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#c2cdce] bg-white px-4 text-sm font-semibold whitespace-nowrap text-ink transition-colors hover:border-teal hover:bg-[#f6f9f9]; }
+  .abtn:disabled { @apply cursor-not-allowed opacity-50; }
+  .abtn-primary { @apply border-flame bg-flame text-ink hover:border-[#ff7a5a] hover:bg-[#ff7a5a]; }
+  .abtn-dark { @apply border-teal bg-teal text-white hover:bg-teal-deep; }
+  .abtn-danger { @apply border-red-200 text-red-800 hover:border-red-700 hover:bg-red-50; }
+  .abtn-danger-solid { @apply border-red-800 bg-red-800 text-white hover:bg-red-900; }
+  .aicon { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-white text-ink transition-colors hover:bg-[#edf2f2] disabled:cursor-not-allowed disabled:opacity-40; }
+  .achip { @apply inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#c2cdce] bg-white px-3.5 text-sm font-semibold transition-colors hover:border-teal disabled:opacity-60; }
+  .achip[aria-pressed='true'] { @apply border-teal bg-teal text-white; }
+  .alink { @apply font-semibold text-[#0b6b66] underline underline-offset-4 hover:text-teal; }
+  /* Until the script is ready, typing into a form would be lost. */
+  .admin astro-island[ssr] :is(input, textarea, select, button) { pointer-events: none; }
+  .admin :focus-visible:not(.afield) { outline: 3px solid #0f8f86; outline-offset: 2px; }
+  .admin .bg-teal-deep :focus-visible, .admin.bg-teal-deep :focus-visible:not(.afield) { outline-color: #fff; }
+}
+@media print { .no-print { display: none !important; } body { background: #fff !important; } .apanel { box-shadow: none; border-color: #999; } }

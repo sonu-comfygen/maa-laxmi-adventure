@@ -1,0 +1,42 @@
+---
+/** The map loads only after a click: the page stays fast and Google gets no data before that. */
+import { ExternalLink, MapPin, Navigation } from '@lucide/astro';
+import type { Business } from '@/lib/settings';
+interface Props { business: Business; class?: string }
+const { business: b, class: cls = '' } = Astro.props;
+const at = `${b.lat},${b.lng}`;
+---
+<div class:list={['map relative isolate overflow-clip bg-teal text-white on-dark', cls]} data-map={`https://www.google.com/maps?q=${at}&z=16&output=embed`} data-map-title={`Map showing ${b.name}, ${b.address}`}>
+  <svg class="absolute inset-0 -z-10 h-full w-full" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+    <g stroke="#fff" stroke-opacity=".13" stroke-width="1.5">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <path d={`M${-40 + i * 16} ${600 - i * 14}C${120 + i * 20} ${470 - i * 34} ${60 + i * 34} ${300 - i * 20} ${230 + i * 14} ${210 - i * 22}S${380 + i * 26} ${60 - i * 20} ${460 + i * 34} ${-30}`} />)}{[0, 1, 2, 3, 4].map((i) => <path d={`M${840} ${330 + i * 30}C${740 - i * 8} ${360 + i * 30} ${690 + i * 12} ${470 + i * 22} ${600 + i * 30} ${640}`} />)}</g>
+    <path d="M330 640C350 520 500 500 510 390S400 250 480 150 640 60 660-40" stroke="#0f5452" stroke-width="74" />
+    <path d="M330 640C350 520 500 500 510 390S400 250 480 150 640 60 660-40" stroke="#fff" stroke-opacity=".2" stroke-width="1.5" stroke-dasharray="2 12" stroke-linecap="round" />
+    <path d="M250 640C270 500 420 480 428 384S330 240 400 130 540 40 570-40" stroke="#ff5b35" stroke-width="3" />
+  </svg>
+  <div class="pin absolute top-[46%] left-1/2 flex flex-col items-center" aria-hidden="true"><MapPin class="size-12 fill-flame text-ink" stroke-width={1.5} /></div>
+  <button type="button" data-map-open class="absolute inset-x-0 top-0 bottom-0 flex items-start p-5 text-left sm:p-7"><span class="btn btn-glass bg-teal-deep">Show the map</span></button>
+  <noscript><a class="btn btn-primary absolute top-5 left-5 z-10" href={`https://www.google.com/maps/search/?api=1&query=${at}`}>Open the map</a></noscript>
+  <div class="map-foot absolute inset-x-0 bottom-0 z-10 flex flex-wrap items-center gap-3 p-5 sm:p-7">
+    <a class="btn btn-primary grow sm:grow-0" href={`https://www.google.com/maps/dir/?api=1&destination=${at}`} target="_blank" rel="noopener"><Navigation aria-hidden="true" class="size-5" stroke-width={1.75} />Get directions</a>
+    {b.mapsUrl && <a class="btn grow bg-white text-ink sm:grow-0" href={b.mapsUrl} target="_blank" rel="noopener"><ExternalLink aria-hidden="true" class="size-5" stroke-width={1.75} />Open Google listing</a>}
+  </div>
+</div>
+<script>
+  import { onPage } from '@/lib/motion-page';
+  onPage((signal) => document.querySelectorAll<HTMLElement>('[data-map]').forEach((el) => {
+    const open = el.querySelector<HTMLButtonElement>('[data-map-open]');
+    open?.addEventListener('click', () => {
+      const f = document.createElement('iframe');
+      Object.assign(f, { src: el.dataset.map, title: el.dataset.mapTitle, className: 'absolute inset-0 h-full w-full border-0', referrerPolicy: 'no-referrer-when-downgrade' });
+      open.replaceWith(f); el.querySelector('.pin')?.remove(); el.toggleAttribute('data-open', true); f.focus();
+    }, { signal });
+  }));
+</script>
+<style>
+  .map { min-height: 480px; }
+  /* Keeps the Google logo and terms visible under the buttons. */
+  .map[data-open] .map-foot { padding-bottom: 2.75rem; pointer-events: none; }
+  .map[data-open] .map-foot a { pointer-events: auto; }
+  .pin { transform: translate(-50%, -100%); animation: drop 0.9s var(--ease-out-soft) both; }
+  @keyframes drop { from { transform: translate(-50%, -190%); opacity: 0; } }
+</style>

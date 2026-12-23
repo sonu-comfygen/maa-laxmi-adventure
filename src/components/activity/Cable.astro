@@ -1,0 +1,72 @@
+---
+/** Campaign "cable": every section boundary is a diagonal cable, and a small rider crosses each one. */
+import Photo from '@/components/ui/Photo.astro';
+import Breadcrumbs from '@/components/site/Breadcrumbs.astro';
+import Faq from '@/components/site/Faq.astro';
+import CableEdge from './CableEdge.astro';
+import Title from './Title.astro';
+import Shot from './Shot.astro';
+import HeroActions from './HeroActions.astro';
+import Price from './Price.astro';
+import Requirements from './Requirements.astro';
+import Reviews from './Reviews.astro';
+import Related from './Related.astro';
+import Enquire from './Enquire.astro';
+import Video from './Video.astro';
+import { allFacts, paragraphs, type CampaignProps } from './parts';
+type Props = CampaignProps;
+const { a, packages, reviews, related, business, form } = Astro.props;
+const body = paragraphs(a.description);
+const [p1, p2, ...more] = a.images;
+---
+<section class="on-dark relative isolate flex min-h-[100svh] flex-col overflow-clip bg-teal-deep text-white">
+  {a.hero && <Photo src={a.hero.src} alt={a.hero.alt} position={a.hero.position} eager class="shift absolute inset-0 -z-20" />}
+  <div class="scrim-left absolute inset-0 -z-10"></div><div class="absolute inset-0 -z-10 bg-teal-deep/25 sm:hidden"></div>
+  <div class="absolute inset-x-0 top-0 -z-10 h-40 bg-linear-to-b from-teal-deep/70 to-transparent"></div>
+  <div class="wrap my-auto pt-28 pb-[clamp(9rem,20vw,17rem)]">
+    <Breadcrumbs crumbs={[{ label: 'Activities', href: '/activities' }, { label: a.name }]} tone="light" />
+    <Title name={a.name} class="mt-1 !text-[clamp(3.2rem,9vw,8.5rem)] !leading-[0.92]" />
+    <p class="mt-10 max-w-[26ch] text-xl font-extrabold sm:text-2xl">{a.tagline}</p>
+    <HeroActions name={a.name} whatsapp={business.whatsapp} class="mt-6" />
+  </div>
+  <CableEdge fill="var(--color-ivory)" over cable="#fff" />
+</section>
+
+<section class="wrap grid gap-x-20 gap-y-12 pt-6 pb-20 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:pb-24">
+  <div>
+    <h2 class="t-section max-w-[12ch]">{a.summary}</h2>
+    {body.map((p) => <p class="t-lead mt-7 max-w-[54ch] text-slate">{p}</p>)}
+  </div>
+  <dl class="lg:pt-40">{allFacts(a).map((f, i) => <div class="flex items-baseline justify-between gap-6 border-b border-ink/20 py-4 lg:ml-[calc(var(--n)*1.6rem)]" style={`--n:${i}`}><dt class="text-slate">{f.label}</dt><dd class="text-right font-extrabold">{f.value}</dd></div>)}</dl>
+</section>
+
+<CableEdge fill="var(--color-teal)" rise rider="#fff" />
+<section class="on-dark bg-teal text-white" aria-labelledby="cable-high">
+  <div class="wrap grid items-center gap-x-16 gap-y-12 pt-10 pb-16 lg:grid-cols-[1.2fr_1fr] lg:pb-10">
+    {p1 && <div class="slant relative aspect-[4/3] lg:-ml-[12%]" data-reveal="left"><div class="unslant"><Shot img={p1} sizes="(min-width:1024px) 60vw, 100vw" /></div></div>}
+    <div>
+      <h2 id="cable-high" class="t-section">Lift your feet</h2>
+      <ul class="mt-7">{a.highlights.map((h) => <li class="border-t border-white/25 py-4 text-lg leading-snug font-bold">{h}</li>)}</ul>
+    </div>
+  </div>
+</section>
+<div class="bg-teal"><CableEdge fill="var(--color-ivory)" cable="#fff" /></div>
+<Video url={a.videoUrl} name={a.name} poster={a.hero} class="py-12" />
+
+<section class="wrap grid items-start gap-x-16 gap-y-14 py-14 lg:grid-cols-12 lg:py-20">
+  <Requirements title="What to know before you clip in" items={a.requirements} class="lg:col-span-7" />
+  <div class="lg:col-span-5 lg:pl-8">
+    {p2 && <div class="mb-12 aspect-[5/4] overflow-clip rounded-[var(--radius-panel)]" data-reveal="clip"><Shot img={p2} sizes="(min-width:1024px) 36vw, 90vw" class="drift" /></div>}
+    <Price a={a} packages={packages} />
+  </div>
+</section>
+{more.length > 0 && <div class="wrap grid gap-6 pb-20 sm:grid-cols-2">{more.map((m) => <div class="aspect-[4/3] overflow-clip rounded-[var(--radius-panel)]"><Shot img={m} sizes="(min-width:640px) 46vw, 90vw" /></div>)}</div>}
+<CableEdge fill="var(--color-ink)" rider="#fff" />
+<Enquire title="Pick a date to cross" subject={a.name} form={form} initial={{ kind: 'activity', activity: a.slug }} ground="bg-ink text-white on-dark" class="[&>.wrap]:pt-8" />
+<Reviews reviews={reviews} />
+{a.faqs.length > 0 && <section class="wrap grid gap-x-20 gap-y-8 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]"><h2 class="t-section">First step nerves</h2><Faq faqs={a.faqs} /></section>}
+<Related items={related} title="From the cable to the next thing" />
+<style>
+  /* Makes room for the title by moving the picture right. */
+  @media (min-width: 1024px) { .shift { transform: scale(1.22); transform-origin: 0 35%; } }
+</style>

@@ -1,0 +1,8 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { can } from '@/server/auth';
+import EntityList from '@/components/admin/content/EntityList';
+const allowed = can(Astro.locals.user, 'content.write');
+if (!allowed) Astro.response.status = 403;
+---
+<Admin title="Packages" permission="content.write">{allowed && <EntityList client:load kind="packages" />}</Admin>

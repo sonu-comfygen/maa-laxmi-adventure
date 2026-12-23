@@ -1,0 +1,11 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import WhatsApp from '@/components/ui/WhatsApp.astro';
+import { waLink } from '@/lib/whatsapp';
+interface Props { name: string; whatsapp: string; class?: string }
+const { name, whatsapp, class: cls = '' } = Astro.props;
+---
+<div class:list={['flex flex-wrap gap-3', cls]}>
+  <a href="#book" class="btn btn-primary">Request to book<ArrowRight aria-hidden="true" class="arrow size-5" /></a>
+  <a href={waLink(whatsapp, { subject: name })} target="_blank" rel="noopener" class="btn btn-glass"><WhatsApp />Ask on WhatsApp</a>
+</div>

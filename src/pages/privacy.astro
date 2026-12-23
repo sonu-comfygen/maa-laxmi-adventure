@@ -1,0 +1,26 @@
+---
+import LegalPage from '@/components/site/LegalPage.astro';
+import { getSetting } from '@/server/settings';
+const b = await getSetting('business');
+const sections = [{ id: 'collect', title: 'What you give us' }, { id: 'use', title: 'How we use it' }, { id: 'others', title: 'WhatsApp, Google and videos' }, { id: 'technical', title: 'Technical data and cookies' }, { id: 'keep', title: 'Keeping and deleting' }, { id: 'contact', title: 'Contact' }];
+---
+<LegalPage title="Privacy" description={`What ${b.name} does with the details you send through this website, and when WhatsApp or Google Maps receive data.`} intro="What happens to the details you send us, in plain words." updated="22 December 2026" sections={sections}>
+  <h2 id="collect">What you give us</h2>
+  <p>When you send an enquiry we save what you type: your name, mobile number, email if you add it, company or group name, the activity or package, date, time, number of people and your message. We also save the page you sent it from and the time.</p>
+  <p>If you tell us about health or age so that we can check the rules of an activity, we use that only for this purpose. Please share only what is needed.</p>
+  <h2 id="use">How we use it</h2>
+  <p>We use your details to answer you, check availability, send you a price and arrange your activity. To arrange it, we may need to pass on what is necessary, such as names, ages or weights, to the people who run the activity or the camp. We do not sell your details.</p>
+  <h2 id="others">WhatsApp, Google and videos</h2>
+  <ul>
+    <li>WhatsApp buttons open WhatsApp with a message ready to send. Nothing is sent until you press send there. After that, WhatsApp’s own privacy policy also applies.</li>
+    <li>The Google map loads only after you choose to show it. Google then receives your IP address and may set its own cookies. Direction links open Google Maps.</li>
+    <li>If a page has a YouTube video, it loads only after you press play.</li>
+  </ul>
+  <h2 id="technical">Technical data and cookies</h2>
+  <p>This site has no advertising and no analytics tracking. It does not set cookies for visitors. Staff who sign in to manage the site get one session cookie.</p>
+  <p>To prevent abuse of the forms we count requests per IP address for a short time. The server may also keep ordinary access logs.</p>
+  <h2 id="keep">Keeping and deleting</h2>
+  <p>We keep enquiries as long as we need them to answer you, arrange your activity and meet legal duties. You can ask us what we hold about you, and ask us to correct or delete it.</p>
+  <h2 id="contact">Contact</h2>
+  <p>Call <a href={`tel:${b.phone}`}>{b.phoneLabel}</a>{b.email && <>, write to <a href={`mailto:${b.email}`}>{b.email}</a></>} or visit us at {b.address}.</p>
+</LegalPage>
